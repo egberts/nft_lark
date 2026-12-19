@@ -1,0 +1,111 @@
+# status | rule text          status = ok | fail | later:<stage-id>   (add @1.1 to skip the nft oracle)
+# s2_stateful: counter, limit, quota, ct count (connlimit), and last.
+
+# --- counter: COUNTER [packets <num>] [bytes <num>] ... ; counter_args may repeat
+later:s2_stateful | counter
+later:s2_stateful | counter packets 1
+later:s2_stateful | counter bytes 2
+later:s2_stateful | counter packets 1 bytes 2
+later:s2_stateful | counter bytes 2 packets 1
+later:s2_stateful | counter packets 1 packets 2
+later:s2_stateful | counter packets 0 bytes 0
+later:s2_stateful | counter packets 0x10 bytes 0x20
+later:s2_stateful | counter accept
+later:s2_stateful | accept counter
+fail | counter packets
+fail | counter bytes
+fail | counter packets 1 bytes
+fail | counter packets 1 bytes 2 packets
+fail | counter foo
+fail | counter packets foo
+fail | counter packets -1
+fail | counter packets "1"
+
+# --- limit: LIMIT RATE [over|until] rate [burst ...]
+later:s2_stateful | limit rate 1/second
+later:s2_stateful | limit rate 10/minute
+later:s2_stateful | limit rate 1/hour
+later:s2_stateful | limit rate 1/day
+later:s2_stateful | limit rate 1/week
+later:s2_stateful | limit rate over 1/second
+later:s2_stateful | limit rate until 1/second
+later:s2_stateful | limit rate 1/second burst 5 packets
+later:s2_stateful | limit rate over 1/second burst 5 packets
+later:s2_stateful | limit rate 1 bytes/second
+later:s2_stateful | limit rate 1 kbytes/minute
+later:s2_stateful | limit rate 1 mbytes/hour
+later:s2_stateful | limit rate over 1 mbytes/second burst 2 mbytes
+later:s2_stateful | limit rate until 1 bytes/day burst 2 bytes
+later:s2_stateful | limit rate 1 mbytes /second
+later:s2_stateful | limit rate 1/second burst 0 packets
+later:s2_stateful | limit rate 1/second accept
+fail | limit
+fail | limit rate
+fail | limit rate 1
+fail | limit rate 1/second burst 5
+fail | limit rate 1 bytes/second burst 5 packets
+fail | limit rate 1/second burst 5 mbytes
+fail | limit rate 1/second over
+fail | limit rate 1 second
+fail | limit rate 1/sec
+fail | limit rate 1/seconds
+fail | limit rate 1 bytes
+fail | limit rate 1 bytes/second burst
+fail | limit rate 1/second burst 5 packets extra
+fail | limit rate 1/second burst 5 packets packets
+
+# --- quota: QUOTA [over|until] <num> <bytes_unit> [used <num> <bytes_unit>]
+later:s2_stateful | quota 1 bytes
+later:s2_stateful | quota 1 kbytes
+later:s2_stateful | quota 1 mbytes
+later:s2_stateful | quota over 1 bytes
+later:s2_stateful | quota until 1 mbytes
+later:s2_stateful | quota 1 bytes used 2 bytes
+later:s2_stateful | quota over 1 kbytes used 2 kbytes
+later:s2_stateful | quota until 1 mbytes used 2 bytes
+later:s2_stateful | quota 1 bytes accept
+fail | quota
+fail | quota 1
+fail | quota 1 foo
+fail | quota 1 bytes used 2
+fail | quota 1 bytes used
+fail | quota over 1
+fail | quota used 1 bytes
+fail | quota 1 bytes used 2 foo
+fail | quota 1 bytes used 2 bytes used 3 bytes
+
+# --- ct count: connlimit uses CT COUNT [over] <num>
+later:s2_stateful | ct count 1
+later:s2_stateful | ct count over 1
+later:s2_stateful | ct count 0
+later:s2_stateful | ct count over 0
+later:s2_stateful | ct count 1 accept
+fail | ct
+fail | ct count
+fail | ct count over
+fail | ct count until 1
+fail | ct count 1 over
+fail | ct count 1 bytes
+fail | ct count foo
+fail | ct count -1
+
+# --- last: LAST [used (never|<time>)]  (newer syntax; skip older nft oracle)
+later:s2_stateful @1.1 | last
+later:s2_stateful @1.1 | last used never
+later:s2_stateful @1.1 | last used 1h
+later:s2_stateful @1.1 | last used 30m
+later:s2_stateful @1.1 | last used 1h30m
+later:s2_stateful @1.1 | last used 1d2h3m4s5ms
+later:s2_stateful @1.1 | last used 1s30ms
+later:s2_stateful @1.1 | last used 1m30ms
+later:s2_stateful @1.1 | last used foo
+later:s2_stateful @1.1 | last accept
+later:s2_stateful @1.1 | accept last
+fail @1.1 | last used
+fail @1.1 | last used 60
+fail @1.1 | last used 1w
+fail @1.1 | last used 1.5h
+fail @1.1 | last used -1h
+fail @1.1 | last used 1h 30m
+fail @1.1 | last never
+fail @1.1 | last foo

@@ -1,0 +1,51 @@
+# status | rule text          status = ok | fail | later:<stage-id>   (add @1.1 to skip the nft 1.0.9 oracle)
+# ok/fail are permanent facts.  later:<stage> = rejected until that stage lands, accepted by real nft.
+
+# --- plain verdicts
+ok | accept
+ok | drop
+ok | continue
+ok | return
+ok | jump other
+ok | goto other
+ok | jump $target
+ok | goto $target
+
+# --- identifiers: STRING characters, and the one keyword allowed as a name (LAST)
+ok | jump my-chain_1.x/y
+ok | jump accepted
+ok | jump last
+ok | jump saddr
+
+# --- global keywords are never identifiers (flex returns the keyword in every start condition)
+fail | jump accept
+fail | jump drop
+fail | jump chain
+fail | goto table
+fail | jump "quoted"
+fail | jump 10
+fail | jump
+
+# --- rule-level structure
+ok | accept comment "why"
+ok | accept comment why
+ok | accept comment "a" 
+fail | comment "no statement"
+fail | comment
+fail | accept comment
+fail | accept comment "x" accept
+ok | accept accept
+ok | accept ; 
+ok | jump other comment "x"
+
+# --- lexing boundaries (flex longest match)
+fail | acceptt   
+
+# --- belong to later stages (documents the roadmap)
+later:s2_stateful | counter
+later:s2_stateful | counter packets 1 bytes 2
+later:s3_report | log
+later:s3_report | reject
+later:s4_expr | tcp dport 22 accept
+later:s4_expr | ip saddr 10.0.0.0/8 drop
+later:s5_nat | masquerade
