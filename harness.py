@@ -14,19 +14,25 @@ def compose(upto):
     n = stage_ids.index(upto) + 1 if isinstance(upto, str) else upto + 1
     used = STAGES[:n]
     alts = [a for _, _, al in used for a in al]
-    parts = [open(os.path.join(G, f)).read() for f in ("00_lexical.lark", "10_base.lark")]
+    common = ("00_lexical.lark", "10_base.lark", "15_expr_core.lark")
+    parts = [open(os.path.join(G, f)).read() for f in common]
+    # Selector/payload-header expressions are first needed by stage s4_expr.
+    # Stages are cumulative, so adding this fragment at s4 also covers later ones.
+    if n >= stage_ids.index("s4_expr") + 1:
+        parts.append(open(os.path.join(G, "16_expr_selectors.lark")).read())
     parts += [open(os.path.join(G, f)).read() for _, f, _ in used]
     parts.append("stmt: " + " | ".join(alts))
     return "\n".join(parts)
 
 _cache = {}
-def parser(upto):
-    if upto not in _cache:
-        _cache[upto] = Lark(compose(upto), start="start", parser="lalr",
-                            lexer="contextual", propagate_positions=True)
-    return _cache[upto]
+def parser(upto, start="start"):
+    key = (upto, start)
+    if key not in _cache:
+        _cache[key] = Lark(compose(upto), start=start, parser="lalr",
+                           lexer="contextual", propagate_positions=True)
+    return _cache[key]
 
-def conflicts(upto):
+def conflicts(upto, start="start"):
     """Shift/reduce conflicts Lark resolved silently (reduce/reduce raises at build time).
     (strict=True would also report these, but it needs `interegular` and flags the
     intentional STRING-vs-keyword regex overlaps.)"""
@@ -37,7 +43,7 @@ def conflicts(upto):
     old = lark.logger.level
     h = H(); lark.logger.addHandler(h); lark.logger.setLevel(logging.DEBUG)
     try:
-        Lark(compose(upto), start="start", parser="lalr", lexer="contextual", debug=True)
+        Lark(compose(upto), start=start, parser="lalr", lexer="contextual", debug=True)
     finally:
         lark.logger.removeHandler(h); lark.logger.setLevel(old)
     return [m for m in msgs if "onflict" in m]
@@ -79,10 +85,8 @@ def expected_by_nft(case):
     return case[2] in ("ok", "later")
 
 # ---- oracle: the real nft parser (version differs from your .y -- see README) ----
-def nft_accepts(rule_text):
+def _nft_syntax_ok(src):
     """True unless nft reports a *syntax* error (semantic errors still count as parsed)."""
-    # `add rule` (not a chain block) so chain-level options such as `comment` don't confuse the test
-    src = "add table inet t\nadd chain inet t other\nadd chain inet t c\nadd rule inet t c %s\n" % rule_text
     with tempfile.NamedTemporaryFile("w", suffix=".nft", delete=False) as f:
         f.write(src); name = f.name
     try:
@@ -90,3 +94,13 @@ def nft_accepts(rule_text):
     finally:
         os.unlink(name)
     return "syntax error" not in (r.stderr + r.stdout)
+
+def nft_accepts(rule_text):
+    """Oracle for standalone rule-statement cases (wrapped in a rule)."""
+    # `add rule` (not a chain block) so chain-level options such as `comment` don't confuse the test
+    src = "add table inet t\nadd chain inet t other\nadd chain inet t c\nadd rule inet t c %s\n" % rule_text
+    return _nft_syntax_ok(src)
+
+def nft_accepts_input(src):
+    """Oracle for complete top-level input (`@top` cases, parsed with full_start)."""
+    return _nft_syntax_ok(src)

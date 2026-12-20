@@ -1,0 +1,664 @@
+# status | rule text          status = ok | fail | later:<stage-id>   (add @1.1 to skip the nft 1.0.9 oracle)
+# s4_expr: match/meta/ct/payload statements, expression and RHS towers,
+# selector expressions, sets/maps/vmap, and scanner string terminals.
+
+# --- relational expressions: implicit and explicit operators
+later:s4_expr | ip saddr 1.2.3.4
+later:s4_expr | ip saddr == 1.2.3.4
+later:s4_expr | ip saddr != 1.2.3.4
+later:s4_expr | ip saddr ne 1.2.3.4
+later:s4_expr | ip saddr < 1.2.3.4
+later:s4_expr | ip saddr gt 1.2.3.4
+later:s4_expr | ip saddr >= 1.2.3.4
+later:s4_expr | ip saddr <= 1.2.3.4
+later:s4_expr | ip saddr not 1.2.3.4
+later:s4_expr | ip saddr ! 1.2.3.4
+later:s4_expr | meta mark 1
+later:s4_expr | meta mark == 1
+later:s4_expr | meta mark != 1
+later:s4_expr | meta mark 1 . 2
+later:s4_expr | meta mark 1 . 2 . 3
+later:s4_expr | meta mark 1 . (2 | 3)
+fail | meta mark 1 . 2 . 3 4
+later:s4_expr | meta mark (1 | 2)
+later:s4_expr | meta mark 1 | 2
+later:s4_expr | meta mark 1 ^ 2
+later:s4_expr | meta mark 1 & 2
+later:s4_expr | meta mark 1 << 2
+later:s4_expr | meta mark 1 >> 2
+later:s4_expr | meta mark 1 | 2 & 3 ^ 4 << 1
+later:s4_expr | ip saddr . ip daddr 3
+later:s4_expr | ip saddr . tcp dport 80
+fail | meta mark 1 + 2
+fail | meta mark 1 * 2
+later:s4_expr | meta mark 1 / 2
+fail | meta mark
+
+# --- relational RHS lists, masks and concat/range/prefix
+later:s4_expr | ip saddr 1.2.3.4, 5.6.7.8
+later:s4_expr | ip saddr 1.2.3.4,5.6.7.8
+later:s4_expr | ip saddr 1.2.3.4, 5.6.7.8, 9.9.9.9
+later:s4_expr | ip saddr 1.2.3.4/8
+later:s4_expr | ip saddr 1.2.3.4 / 8
+later:s4_expr | ip saddr 1.2.3.4/8, 5.6.7.8
+later:s4_expr | ip saddr 1.2.3.4/8, 5.6.7.8, 9.9.9.9
+later:s4_expr | ip saddr 1.2.3.4, 5.6.7.8 / 8, 9.9.9.9
+later:s4_expr | ip saddr 1.2.3.4-5.6.7.8
+later:s4_expr | ip saddr 1.2.3.4 - 5.6.7.8
+fail | ip saddr 1.2.3.4-5.6.7.8, 7.8.9.1
+later:s4_expr | ip saddr 1.2.3.4 . 5.6.7.8
+later:s4_expr | ip saddr 1.2.3.4/8 . 5.6.7.8/16
+later:s4_expr | ip saddr 1.2.3.4-5.6.7.8 . 7.8.9.1-2.3.4.5
+fail | ip saddr 1.2.3.4 . 5.6.7.8 7.8.9.1
+later:s4_expr | tcp dport 80/2
+fail | ip saddr 1.2.3.4,
+fail | ip saddr 1.2.3.4/8, 192.168.0.0/16
+fail | ip saddr 10.0.0.0/255.0.0.0
+
+# --- RHS towers: sets, set refs, maps
+later:s4_expr | ip saddr { 1.2.3.4 }
+later:s4_expr | ip saddr { 1.2.3.4, 5.6.7.8 }
+later:s4_expr | ip saddr { 1.2.3.4, }
+later:s4_expr | ip saddr { 1.2.3.4, 5.6.7.8, }
+later:s4_expr | ip saddr { 1.2.3.4/8, 5.6.7.8/16 }
+later:s4_expr | ip saddr { 1.2.3.4-5.6.7.8, 9.9.9.9 }
+later:s4_expr | ip saddr { 1.2.3.4 . 5.6.7.8 : 1 }
+later:s4_expr | ip saddr { * }
+later:s4_expr | ip saddr { * : 1 }
+later:s4_expr | ip saddr { 1.2.3.4 : drop }
+later:s4_expr | ip saddr { { 1.2.3.4, 5.6.7.8 }, 9.9.9.9 }
+later:s4_expr | ip saddr { 1.2.3.4,\n  5.6.7.8 }
+later:s4_expr | ip saddr {\n 1.2.3.4,\n 5.6.7.8\n}
+later:s4_expr | ip saddr @foo
+later:s4_expr | ip saddr @foo drop
+later:s4_expr | ip saddr . tcp dport map { 1.2.3.4 . 80 : 5 } 1.2.3.4
+later:s4_expr | meta mark set ip saddr map { 1.2.3.4 : 5.6.7.8 }
+later:s4_expr | meta mark set ip saddr map { 1.2.3.4 : 5, 5.6.7.8 : 9 }
+later:s4_expr | meta mark set ip saddr map { 1.2.3.4 : 5, }
+later:s4_expr | meta mark set ip saddr map @foo
+fail | ip saddr {}
+fail | ip saddr { }
+fail | ip saddr 1.2.3.4, 
+fail | ip saddr 1.2.3.4 { 1.2.3.4 }
+fail | ip saddr { 1.2.3.4 : }
+
+# --- set element options and stateful statements
+later:s4_expr | ip saddr { 1.2.3.4 timeout 1h }
+later:s4_expr | ip saddr { 1.2.3.4 expires 1h }
+later:s4_expr | ip saddr { 1.2.3.4 comment "x" }
+later:s4_expr | ip saddr { 1.2.3.4 counter }
+later:s4_expr | ip saddr { 1.2.3.4 counter packets 1 bytes 2 }
+later:s4_expr | ip saddr { 1.2.3.4 limit rate 1/second }
+later:s4_expr | ip saddr { 1.2.3.4 quota 1 bytes }
+later:s4_expr @1.1 | ip saddr { 1.2.3.4 last }
+later:s4_expr @1.1 | ip saddr { 1.2.3.4 timeout 1h counter }
+later:s4_expr @1.1 | ip saddr { 1.2.3.4 counter timeout 1h }
+later:s4_expr @1.1 | ip saddr { 1.2.3.4 timeout 1h comment "x" counter }
+later:s4_expr | ip saddr { 1.2.3.4 timeout 1h : 5.6.7.8 }
+fail | ip saddr { 1.2.3.4 : 5.6.7.8 timeout 1h }
+fail | ip saddr { 1.2.3.4 timeout }
+fail | ip saddr { 1.2.3.4 counter packets }
+
+# --- stmt_expr tower (SET right hand side)
+later:s4_expr | meta mark set 1
+later:s4_expr | meta mark set 1 | 2
+later:s4_expr | meta mark set 1 ^ 2
+later:s4_expr | meta mark set 1 & 2
+later:s4_expr | meta mark set 1 << 2
+later:s4_expr | meta mark set 1 >> 2
+later:s4_expr | meta mark set (1 | 2) & 3
+later:s4_expr | meta mark set (1 | 2) . 3
+later:s4_expr | meta mark set 1 . (ip saddr | 2)
+later:s4_expr | meta mark set ip saddr . ip daddr
+later:s4_expr | meta mark set ip saddr . ip daddr . tcp dport
+later:s4_expr | meta mark set 1 . 2 . 3
+later:s4_expr | meta mark set 1-2
+later:s4_expr | meta mark set 1 - 2
+later:s4_expr | meta mark set 1/2
+later:s4_expr | meta mark set 1 / 2
+fail | meta mark set 1-2, 3-4
+fail | meta mark set 1/2, 3/4
+fail | meta mark set 1, 2
+fail | meta mark set 1, 2, 3
+later:s4_expr | meta mark set foo, bar
+later:s4_expr | meta mark set ip, arp
+fail | meta mark set ip, tcp
+later:s4_expr | meta mark set last, original
+later:s4_expr | meta mark set "a", "b"
+later:s4_expr | meta mark set $foo, $bar
+later:s4_expr | meta mark set ip saddr map { 1.2.3.4 : 5.6.7.8 }
+later:s4_expr | meta mark set ip saddr map @foo
+later:s4_expr | meta mark set $foo
+later:s4_expr | meta mark set $foo . $bar
+fail | meta mark set (1, 2)
+fail | meta mark set (1-2)
+fail | meta mark set (1/2)
+fail | meta mark set 1/2 . 3
+fail | meta mark set ip saddr map { 1.2.3.4 : 5.6.7.8 } . 9
+fail @1.1 | meta mark set @foo
+later:s4_expr | meta mark set 1 . 2 3 4
+
+# --- meta expressions/statements
+later:s4_expr | meta mark 1
+later:s4_expr | meta length 10
+later:s4_expr | meta protocol ip
+later:s4_expr | meta protocol 1
+later:s4_expr | meta priority 1
+later:s4_expr | meta random 1
+later:s4_expr | meta secmark 1
+later:s4_expr | meta nfproto ipv4
+later:s4_expr | meta l4proto tcp
+later:s4_expr | meta l4proto 6
+later:s4_expr | meta iifkind foo
+later:s4_expr | meta oifkind foo
+later:s4_expr | meta ibrpvid 1
+later:s4_expr | meta ibrvproto 1
+later:s4_expr | meta sdif 1
+later:s4_expr | meta sdifname foo
+later:s4_expr | meta broute 1
+later:s4_expr | meta ibrhwaddr 00:11:22:33:44:55
+later:s4_expr | meta mark set 1
+later:s4_expr | mark set 1
+later:s4_expr | iif set "lo"
+later:s4_expr | iifname set "lo"
+later:s4_expr | iiftype set 1
+later:s4_expr | oif set 1
+later:s4_expr | oifname set "lo"
+later:s4_expr | oiftype set 1
+later:s4_expr | skuid set 1
+later:s4_expr | skgid set 1
+later:s4_expr | nftrace set 1
+later:s4_expr | rtclassid set 1
+later:s4_expr | ibrname set foo
+later:s4_expr | obrname set foo
+later:s4_expr | pkttype set 1
+later:s4_expr | cpu set 1
+later:s4_expr | iifgroup set 1
+later:s4_expr | oifgroup set 1
+later:s4_expr | cgroup set 1
+later:s4_expr | ipsec set 1
+later:s4_expr | time set 1
+later:s4_expr | day set 1
+later:s4_expr | hour set 1
+later:s4_expr | meta length set 1
+later:s4_expr | meta protocol set ip
+later:s4_expr | meta secmark set "foo"
+fail | meta l4proto set tcp
+later:s4_expr | meta ibrhwaddr set 00:11:22:33:44:55
+fail | meta foo 1
+fail | meta mark
+fail | meta mark set
+fail | meta mark 1 2
+fail | meta
+
+# --- notrack and flow offload/add
+later:s4_expr | notrack
+later:s4_expr | notrack accept
+later:s4_expr | accept notrack
+later:s4_expr | flow offload @foo
+later:s4_expr | flow add @foo
+later:s4_expr | flow offload @"foo"
+later:s4_expr | flow offload @\*
+later:s4_expr | flow offload @1.2.3.4
+later:s4_expr | flow offload @foo accept
+fail | flow offload
+fail | flow offload foo
+fail | flow offload @
+fail | flow foo @bar
+
+# --- ct expressions/statements
+later:s4_expr | ct state new
+later:s4_expr | ct state established
+later:s4_expr | ct state 1
+later:s4_expr | ct state set 1
+later:s4_expr | ct state set new
+later:s4_expr | ct mark 1
+later:s4_expr | ct mark set 1
+later:s4_expr | ct mark set ip saddr
+fail | ct original mark 1
+fail | ct original mark set 1
+fail | ct reply mark set 1
+later:s4_expr | ct original saddr 1.2.3.4
+later:s4_expr | ct reply daddr 1.2.3.4
+later:s4_expr | ct original ip saddr 1.2.3.4
+later:s4_expr | ct reply ip daddr 5.6.7.8
+later:s4_expr | ct original ip6 saddr ::1
+later:s4_expr | ct original bytes 1
+later:s4_expr | ct original bytes set 1
+later:s4_expr | ct reply packets 1
+later:s4_expr | ct reply packets set 1
+later:s4_expr | ct original avgpkt 1
+later:s4_expr | ct reply zone 1
+later:s4_expr | ct zone 1
+later:s4_expr | ct zone set 1
+later:s4_expr | ct bytes 1
+later:s4_expr | ct bytes set 1
+later:s4_expr | ct avgpkt set 1
+later:s4_expr | ct l3proto 1
+later:s4_expr | ct protocol tcp
+later:s4_expr | ct direction original
+later:s4_expr | ct status 1
+later:s4_expr | ct expiration 1
+later:s4_expr | ct helper "ftp"
+later:s4_expr | ct helper set "ftp"
+later:s4_expr | ct saddr 1.2.3.4
+later:s4_expr | ct daddr 1.2.3.4
+later:s4_expr | ct proto-src 1
+later:s4_expr | ct proto-dst 1
+later:s4_expr | ct label 1
+later:s4_expr | ct event 1
+later:s4_expr | ct secmark 1
+later:s4_expr | ct id 1
+later:s4_expr | ct id set 1
+later:s4_expr | ct original zone set 1
+later:s4_expr | ct reply zone set 1
+fail | ct original saddr set 1.2.3.4
+fail | ct reply saddr set 1.2.3.4
+fail | ct original l3proto set 1
+fail | ct reply protocol set 1
+fail | ct original proto-src set 1
+fail | ct reply proto-dst set 1
+fail | ct original state 1
+fail | ct reply state 1
+fail | ct
+fail | ct state
+fail | ct state set
+fail | ct foo 1
+fail | ct original foo set 1
+fail | ct original ip foo 1
+
+# --- selectors: socket, tunnel, numgen, hash, fib, osf, rt, xfrm
+later:s4_expr | socket transparent 1
+later:s4_expr | socket wildcard 1
+later:s4_expr | socket mark 1
+later:s4_expr | socket cgroupv2 level 1 1
+fail | socket cgroupv2 level 1
+fail | socket foo 1
+later:s4_expr | tunnel id 1
+later:s4_expr | tunnel path foo
+fail | tunnel id 1 2
+fail | tunnel foo 1
+later:s4_expr | numgen inc mod 10 1
+later:s4_expr | numgen random mod 10 1
+later:s4_expr | numgen random mod 10 offset 5 1
+later:s4_expr | numgen random mod 10 offset 5 1
+fail | numgen random mod 10 seed 1
+fail | numgen foo mod 10
+fail | numgen inc 10
+later:s4_expr | jhash ip saddr mod 10 1
+later:s4_expr | jhash ip saddr . tcp dport mod 10 1
+later:s4_expr | jhash ip saddr mod 10 seed 1 1
+later:s4_expr | jhash ip saddr mod 10 offset 1 1
+later:s4_expr | jhash ip saddr mod 10 seed 1 offset 2 1
+fail | jhash mod 10
+later:s4_expr | symhash mod 10 1
+later:s4_expr | symhash mod 10 offset 1 1
+fail | symhash mod 10 seed 1
+later:s4_expr | fib saddr oif 1
+later:s4_expr | fib daddr oif 1
+later:s4_expr | fib saddr . mark oif 1
+later:s4_expr | fib saddr . iif oif 1
+later:s4_expr | fib saddr . iif oifname 1
+later:s4_expr | fib saddr . iif type 1
+later:s4_expr | fib saddr . iif . mark oif 1
+later:s4_expr | fib daddr . mark . iif type 1
+later:s4_expr | fib saddr check 1
+later:s4_expr | fib saddr oif 1
+fail | fib saddr foo
+fail | fib oif
+fail | fib saddr . oif 1
+fail | fib saddr . iif . oif 1
+later:s4_expr | osf version 1
+later:s4_expr | osf name 1
+later:s4_expr | osf ttl loose version 1
+later:s4_expr | osf ttl skip name 1
+fail | osf ttl loose
+fail | osf foo version
+later:s4_expr | rt classid 1
+later:s4_expr | rt nexthop 1
+later:s4_expr | rt mtu 1
+later:s4_expr | rt ipsec 1
+later:s4_expr | rt ip classid 1
+later:s4_expr | rt ip nexthop 1
+later:s4_expr | rt ip6 nexthop 1
+later:s4_expr | rt ip6 classid 1
+fail | rt ip foo 1
+fail | rt classid 1 2
+later:s4_expr | ipsec in spi 1
+later:s4_expr | ipsec out spi 1
+later:s4_expr | ipsec in spnum 1 spi 2
+later:s4_expr | ipsec out spnum 1 reqid 2
+later:s4_expr | ipsec in reqid 1
+later:s4_expr | ipsec in ip saddr 1.2.3.4
+later:s4_expr | ipsec in ip6 daddr ::1
+later:s4_expr | ipsec out spnum 1 ip saddr 2.3.4.5
+fail | ipsec in spi
+fail | ipsec in ip tcp 1
+later:s4_expr | ipsec foo spi 1
+fail | ipsec in spi 1 2
+
+# --- payload headers
+later:s4_expr | ether saddr 00:11:22:33:44:55
+later:s4_expr | ether daddr 00:11:22:33:44:55
+later:s4_expr | ether type ip
+later:s4_expr | ether saddr set 00:11:22:33:44:55
+fail | ether saddr
+fail | ether foo 1
+later:s4_expr | vlan id 1
+later:s4_expr | vlan cfi 1
+later:s4_expr | vlan dei 1
+later:s4_expr | vlan pcp 1
+later:s4_expr | vlan type 1
+later:s4_expr | vlan id set 1
+fail | vlan foo 1
+later:s4_expr | arp htype 1
+later:s4_expr | arp ptype 1
+later:s4_expr | arp hlen 1
+later:s4_expr | arp plen 1
+later:s4_expr | arp operation 1
+later:s4_expr | arp saddr ether 1
+later:s4_expr | arp daddr ether 1
+later:s4_expr | arp saddr ip 1
+later:s4_expr | arp daddr ip 1
+fail | arp saddr 1
+fail | arp saddr set 1
+later:s4_expr | ip version 4
+later:s4_expr | ip hdrlength 5
+later:s4_expr | ip dscp 1
+later:s4_expr | ip ecn 1
+later:s4_expr | ip length 10
+later:s4_expr | ip id 1
+later:s4_expr | ip frag-off 0
+later:s4_expr | ip ttl 1
+later:s4_expr | ip protocol tcp
+later:s4_expr | ip checksum 1
+later:s4_expr | ip saddr 1.2.3.4
+later:s4_expr | ip daddr 1.2.3.4
+later:s4_expr | ip checksum set 1
+later:s4_expr | ip option lsrr 1
+later:s4_expr | ip option lsrr type 1
+later:s4_expr | ip option lsrr length 1
+later:s4_expr | ip option lsrr value 1
+later:s4_expr | ip option lsrr ptr 1
+later:s4_expr | ip option lsrr addr 1
+later:s4_expr | ip option rr addr 1
+later:s4_expr | ip option ssrr ptr 1
+later:s4_expr | ip option ra addr 1
+fail | ip option foo type 1
+fail | ip option lsrr foo 1
+later:s4_expr | icmp type 1
+later:s4_expr | icmp code 1
+later:s4_expr | icmp checksum 1
+later:s4_expr | icmp id 1
+later:s4_expr | icmp sequence 1
+later:s4_expr | icmp gateway 1
+later:s4_expr | icmp mtu 1
+later:s4_expr | icmp id set 1
+later:s4_expr | igmp type 1
+later:s4_expr | igmp checksum 1
+later:s4_expr | igmp mrt 1
+later:s4_expr | igmp group 1
+later:s4_expr | igmp group set 1
+later:s4_expr | ip6 version 1
+later:s4_expr | ip6 dscp 1
+later:s4_expr | ip6 ecn 1
+later:s4_expr | ip6 flowlabel 1
+later:s4_expr | ip6 length 1
+later:s4_expr | ip6 nexthdr 1
+later:s4_expr | ip6 hoplimit 1
+later:s4_expr | ip6 saddr ::1
+later:s4_expr | ip6 daddr ::1
+later:s4_expr | ip6 saddr set ::1
+later:s4_expr | icmpv6 type 1
+later:s4_expr | icmpv6 code 1
+later:s4_expr | icmpv6 checksum 1
+later:s4_expr | icmpv6 param-problem 1
+later:s4_expr | icmpv6 mtu 1
+later:s4_expr | icmpv6 id 1
+later:s4_expr | icmpv6 sequence 1
+later:s4_expr | icmpv6 max-delay 1
+later:s4_expr | icmpv6 taddr 1
+later:s4_expr | icmpv6 daddr 1
+later:s4_expr | icmpv6 type set 1
+later:s4_expr | ah nexthdr 1
+later:s4_expr | ah hdrlength 1
+later:s4_expr | ah reserved 1
+later:s4_expr | ah spi 1
+later:s4_expr | ah sequence 1
+later:s4_expr | ah spi set 1
+later:s4_expr | esp spi 1
+later:s4_expr | esp sequence 1
+later:s4_expr | esp spi set 1
+later:s4_expr | comp nexthdr 1
+later:s4_expr | comp flags 1
+later:s4_expr | comp cpi 1
+later:s4_expr | comp cpi set 1
+later:s4_expr | udp sport 1
+later:s4_expr | udp dport 1
+later:s4_expr | udp length 1
+later:s4_expr | udp checksum 1
+later:s4_expr | udp dport set 1
+later:s4_expr | udplite sport 1
+later:s4_expr | udplite dport 1
+later:s4_expr | udplite csumcov 1
+later:s4_expr | udplite checksum 1
+later:s4_expr | udplite csumcov set 1
+later:s4_expr | tcp sport 1
+later:s4_expr | tcp dport 1
+later:s4_expr | tcp sequence 1
+later:s4_expr | tcp ackseq 1
+later:s4_expr | tcp doff 1
+later:s4_expr | tcp reserved 1
+later:s4_expr | tcp flags 1
+later:s4_expr | tcp window 1
+later:s4_expr | tcp checksum 1
+later:s4_expr | tcp urgptr 1
+later:s4_expr | tcp dport set 80
+later:s4_expr | tcp flags set 1
+later:s4_expr | tcp option maxseg 1
+later:s4_expr | tcp option maxseg size 1
+later:s4_expr | tcp option mss 1
+later:s4_expr | tcp option mss size 1
+later:s4_expr | tcp option sack 1
+later:s4_expr | tcp option sack left 1
+later:s4_expr | tcp option sack right 1
+later:s4_expr | tcp option sack0 left 1
+later:s4_expr | tcp option sack1 right 1
+later:s4_expr | tcp option sack2 left 1
+later:s4_expr | tcp option sack3 right 1
+later:s4_expr | tcp option sack-perm 1
+later:s4_expr | tcp option sack-perm length 1
+later:s4_expr | tcp option window 1
+later:s4_expr | tcp option window count 1
+later:s4_expr | tcp option window length 1
+later:s4_expr | tcp option timestamp 1
+later:s4_expr | tcp option timestamp tsval 1
+later:s4_expr | tcp option timestamp tsecr 1
+later:s4_expr | tcp option mptcp 1
+later:s4_expr | tcp option mptcp subtype 1
+later:s4_expr | tcp option echo 1
+later:s4_expr | tcp option echo length 1
+later:s4_expr | tcp option eol 1
+later:s4_expr | tcp option fastopen 1
+later:s4_expr | tcp option md5sig 1
+later:s4_expr | tcp option nop 1
+later:s4_expr @1.1 | tcp option 1 1
+later:s4_expr @1.1 | tcp option 1 length 1
+later:s4_expr @1.1 | tcp option @1, 0, 4 1
+later:s4_expr @1.1 | tcp option @maxseg, 1, 16 1
+fail | tcp option maxseg left 1
+fail | tcp option sack size 1
+fail | tcp option window left 1
+fail | tcp option timestamp count 1
+fail | tcp option mptcp left 1
+later:s4_expr | dccp sport 1
+later:s4_expr | dccp dport 1
+later:s4_expr | dccp type 1
+later:s4_expr | dccp sport set 1
+later:s4_expr @1.1 | dccp option 1 1
+later:s4_expr | sctp sport 1
+later:s4_expr | sctp dport 1
+later:s4_expr | sctp vtag 1
+later:s4_expr | sctp checksum 1
+later:s4_expr | sctp chunk data 1
+later:s4_expr | sctp chunk init 1
+later:s4_expr | sctp chunk init-ack 1
+later:s4_expr | sctp chunk sack 1
+later:s4_expr | sctp chunk heartbeat 1
+later:s4_expr | sctp chunk heartbeat-ack 1
+later:s4_expr | sctp chunk abort 1
+later:s4_expr | sctp chunk shutdown 1
+later:s4_expr | sctp chunk shutdown-ack 1
+later:s4_expr | sctp chunk error 1
+later:s4_expr | sctp chunk cookie-echo 1
+later:s4_expr | sctp chunk cookie-ack 1
+later:s4_expr | sctp chunk ecne 1
+later:s4_expr | sctp chunk cwr 1
+later:s4_expr | sctp chunk shutdown-complete 1
+later:s4_expr | sctp chunk asconf-ack 1
+later:s4_expr | sctp chunk forward-tsn 1
+later:s4_expr | sctp chunk asconf 1
+later:s4_expr | sctp chunk data type 1
+later:s4_expr | sctp chunk data flags 1
+later:s4_expr | sctp chunk data length 1
+later:s4_expr | sctp chunk data tsn 1
+later:s4_expr | sctp chunk data stream 1
+later:s4_expr | sctp chunk data ssn 1
+later:s4_expr | sctp chunk data ppid 1
+later:s4_expr | sctp chunk init init-tag 1
+later:s4_expr | sctp chunk init a-rwnd 1
+later:s4_expr | sctp chunk init num-outbound-streams 1
+later:s4_expr | sctp chunk init num-inbound-streams 1
+later:s4_expr | sctp chunk init initial-tsn 1
+later:s4_expr | sctp chunk init-ack init-tag 1
+later:s4_expr | sctp chunk sack cum-tsn-ack 1
+later:s4_expr | sctp chunk sack a-rwnd 1
+later:s4_expr | sctp chunk sack num-gap-ack-blocks 1
+later:s4_expr | sctp chunk sack num-dup-tsns 1
+later:s4_expr | sctp chunk shutdown cum-tsn-ack 1
+later:s4_expr | sctp chunk ecne lowest-tsn 1
+later:s4_expr | sctp chunk cwr lowest-tsn 1
+later:s4_expr | sctp chunk asconf-ack seqno 1
+later:s4_expr | sctp chunk forward-tsn new-cum-tsn 1
+later:s4_expr | sctp chunk asconf seqno 1
+fail | sctp chunk foo 1
+fail | sctp chunk data foo 1
+later:s4_expr | th sport 1
+later:s4_expr | th dport 1
+later:s4_expr | th sport set 1
+later:s4_expr | vxlan vni 1
+later:s4_expr | vxlan flags 1
+later:s4_expr | vxlan ip saddr 1.2.3.4
+later:s4_expr | vxlan tcp dport 1
+later:s4_expr | vxlan ether saddr 1
+later:s4_expr | vxlan sctp chunk data 1
+fail | vxlan foo 1
+later:s4_expr | geneve vni 1
+later:s4_expr | geneve type 1
+later:s4_expr | geneve ip saddr 1.2.3.4
+fail | geneve vxlan vni 1
+later:s4_expr | gre version 1
+later:s4_expr | gre flags 1
+later:s4_expr | gre protocol 1
+later:s4_expr | gre ip saddr 1.2.3.4
+later:s4_expr | gre tcp dport 1
+fail | gre vxlan vni 1
+fail | gre ether saddr 1
+later:s4_expr | gretap ip saddr 1.2.3.4
+later:s4_expr | gretap tcp dport 1
+later:s4_expr | gretap ether saddr 1
+fail | gretap vxlan vni 1
+later:s4_expr | gretap ip saddr set 1.2.3.4
+fail | gretap foo 1
+
+# --- exthdr expressions
+later:s4_expr | exthdr hbh 1
+later:s4_expr | exthdr rt 1
+later:s4_expr | exthdr frag 1
+later:s4_expr | exthdr dst 1
+later:s4_expr | exthdr mh 1
+fail | exthdr ip
+later:s4_expr | hbh nexthdr 1
+later:s4_expr | hbh hdrlength 1
+later:s4_expr | rt nexthdr 1
+later:s4_expr | rt hdrlength 1
+later:s4_expr | rt type 1
+later:s4_expr | rt seg-left 1
+later:s4_expr | rt0 addr [ 1 ] 1
+later:s4_expr | rt0 addr[1] 1
+later:s4_expr | rt2 addr 1
+later:s4_expr | srh last-entry 1
+later:s4_expr | srh flags 1
+later:s4_expr | srh tag 1
+later:s4_expr | srh sid[1] 1
+fail | srh sid[1] 1 2
+later:s4_expr | frag nexthdr 1
+later:s4_expr | frag reserved 1
+later:s4_expr | frag frag-off 1
+later:s4_expr | frag reserved2 1
+later:s4_expr | frag more-fragments 1
+later:s4_expr | frag id 1
+fail | frag foo 1
+later:s4_expr | dst nexthdr 1
+later:s4_expr | dst hdrlength 1
+later:s4_expr | mh nexthdr 1
+later:s4_expr | mh hdrlength 1
+later:s4_expr | mh type 1
+later:s4_expr | mh reserved 1
+later:s4_expr | mh checksum 1
+fail | mh foo 1
+
+# --- raw payload
+later:s4_expr | @ll, 0, 4 0
+later:s4_expr | @nh, 0, 4 0
+later:s4_expr | @th, 0, 4 0
+later:s4_expr | @ll, 0, 4 0 . 1
+later:s4_expr | @ll, 0, 4 ip saddr 1.2.3.4
+fail | @ll, 0, 4
+fail | @ll, 0, 4, 5
+fail | @ll 0 4 0
+later:s4_expr | @foo, 0, 4 0
+
+# --- verdict maps (vmap)
+later:s4_expr | meta mark vmap { 1 : drop }
+later:s4_expr | meta mark vmap { 1 : drop, 2 : accept }
+later:s4_expr | meta mark vmap { 1 : drop, }
+later:s4_expr | meta mark vmap { 1 : jump other }
+later:s4_expr | meta mark vmap { 1 timeout 1h : drop }
+later:s4_expr | meta mark vmap @foo
+later:s4_expr | meta mark vmap $foo
+later:s4_expr | meta mark vmap { 1 : drop } accept
+later:s4_expr | ip saddr vmap { 1.2.3.4 : drop }
+later:s4_expr | ip saddr vmap { 1.2.3.4 : continue }
+later:s4_expr | ip saddr vmap { 1.2.3.4 : accept, 5.6.7.8 : drop }
+later:s4_expr | ip saddr vmap { 1.2.3.4 : return }
+later:s4_expr | ip saddr vmap @seen
+fail | meta mark vmap { 1 : drop
+fail | meta mark vmap { }
+fail | meta mark vmap { 1 : }
+fail | meta mark vmap { ip saddr : drop }
+
+# --- numeric-leading scanner strings: addresses, timestamps, classid, 8021q
+later:s4_expr | ip saddr 1.2.3.4
+later:s4_expr | ip6 saddr ::1
+later:s4_expr | ip6 saddr ::
+later:s4_expr | ip6 saddr ::ffff:1.2.3.4
+later:s4_expr | ip6 saddr 2001:db8::1
+later:s4_expr | ip6 saddr 2001:db8:0:0:0:0:0:1
+later:s4_expr | ip6 saddr [::1]
+later:s4_expr | ip6 saddr [2001:db8::1]
+later:s4_expr | ether saddr 00:11:22:33:44:55
+later:s4_expr | meta mark set 1m
+later:s4_expr | meta mark set 1h30m
+later:s4_expr | meta mark set 1d2h3m4s5ms
+later:s4_expr | meta mark set 1s5ms
+later:s4_expr | meta mark set 1ms
+later:s4_expr | meta mark set 1:2
+fail | meta mark set 1:2 foo
+later:s4_expr | meta mark set 8021q
+later:s4_expr | meta mark set 8021ad
+later:s4_expr | ip saddr @1.2.3.4
+later:s4_expr | ip saddr @last
+later:s4_expr | ip saddr $1.2.3.4
+fail | meta mark set .
+fail | ip saddr 1.2.3.4/255.0.0.0

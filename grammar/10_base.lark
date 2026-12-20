@@ -9,9 +9,11 @@ stmt_list: stmt+
 comment_spec: COMMENT string
 stmt_separator: NEWLINE | SEMICOLON
 
-identifier: STRING | LAST
-string: STRING | QUOTED_STRING | ASTERISK_STRING
-variable_expr: DOLLAR identifier
+// scanner.l's STRING token also covers the numeric-leading forms modelled
+// below as ADDR_STRING, so identifiers and strings include it here too.
+// EXPR_STRING is STRING without a bare "." (scanner.l lexes that as DOT).
+identifier: EXPR_STRING | LAST | ADDR_STRING
+string: EXPR_STRING | QUOTED_STRING | ASTERISK_STRING | ADDR_STRING
 
 // ---- punctuation and literals (scanner.l) ----
 DOLLAR.2: "$"
@@ -34,7 +36,7 @@ RPAREN.2: ")"
 NEWLINE.2: /\r?\n/
 NUM.2: /0[xX][0-9a-fA-F]+|[0-9]+/
 QUOTED_STRING.2: /"[^"]*"/
-ASTERISK_STRING.2: /(?:[A-Za-z_.][A-Za-z0-9_\/.\-]*(?:\\\*[A-Za-z0-9_\/.\-]*|\*)|\\\*)/
+ASTERISK_STRING.3: /(?:[A-Za-z_.][A-Za-z0-9_\/.\-]*(?:\\\*[A-Za-z0-9_\/.\-]*|\*)|\\\*)/
 
 %ignore /\\\r?\n/
 %ignore /[ \t]+/

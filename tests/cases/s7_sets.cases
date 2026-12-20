@@ -1,0 +1,296 @@
+# status | rule text          status = ok | fail | later:<stage-id>   (add @1.1 to skip the nft oracle)
+# s7_sets: dynamic set/map statements, meters, anonymous jump/goto blocks,
+# object-reference statements, and verdict maps (introduced with the
+# expression stage and still covered by the stage-7 grammar).
+
+# Known contextual-lexer approximation (not in cases): nft's exclusive
+# SCANSTATE_RATE makes `add @m { 1.2.3.4 limit rate 1/second : 5 }` a syntax
+# error before COLON, while parser_bison.y (and this grammar) accepts it.
+
+# --- set_stmt: `set add/update/delete <elem> <set-ref>`
+later:s7_sets | set add ip saddr @foo
+later:s7_sets | set update ip saddr @foo
+later:s7_sets | set delete ip saddr @foo
+later:s7_sets | set add ip saddr $foo
+later:s7_sets | set update ip saddr $foo
+later:s7_sets | set delete ip saddr $foo
+later:s7_sets | set add 1.2.3.4 @foo
+later:s7_sets | set add 1 @foo
+later:s7_sets | set add foo @foo
+later:s7_sets | set add "foo" @foo
+later:s7_sets | set add ip saddr . tcp dport @foo
+later:s7_sets | set add ip saddr . tcp dport $foo
+later:s7_sets | set add ip saddr timeout 1h @foo
+later:s7_sets | set add ip saddr expires 1h @foo
+later:s7_sets | set add ip saddr comment "x" @foo
+later:s7_sets | set add ip saddr comment foo @foo
+later:s7_sets | set add ip saddr timeout 1h comment "x" @foo
+later:s7_sets | set add ip saddr timeout 1h expires 2h comment "x" @foo
+later:s7_sets | set add ip saddr timeout never @foo
+later:s7_sets | set add ip saddr timeout 1h30m @foo
+later:s7_sets | set add ip saddr comment bar* @foo
+later:s7_sets | set add ip saddr comment bar\* @foo
+later:s7_sets | set add ip saddr @last
+later:s7_sets | set add ip saddr @1.2.3.4
+
+# --- set_stmt: invalid first form
+fail | set add ip saddr
+fail | set add ip saddr foo
+fail | set add ip saddr @foo extra
+fail | set add ip saddr timeout @foo
+fail | set add ip saddr comment @foo
+fail | set add ip saddr timeout 1h counter @foo
+fail | set add ip saddr counter @foo
+fail | set add { 1.2.3.4 } @foo
+fail | set add { 1.2.3.4 timeout 1h } @foo
+fail @1.1 | set add @foo { 1.2.3.4 }
+fail @1.1 | set add $foo { 1.2.3.4 }
+
+# --- set_stmt: `add/update/delete <set-ref> { <elem> [stateful-stmt-list] }`
+later:s7_sets | add @foo { ip saddr }
+later:s7_sets | update @foo { ip saddr }
+later:s7_sets | delete @foo { ip saddr }
+later:s7_sets | add $foo { ip saddr }
+later:s7_sets | update $foo { ip saddr }
+later:s7_sets | delete $foo { ip saddr }
+later:s7_sets | add @foo { 1.2.3.4 }
+later:s7_sets | add @foo { 1 }
+later:s7_sets | add @foo { foo }
+later:s7_sets | add @foo { "foo" }
+later:s7_sets | add @foo { ip saddr . tcp dport }
+later:s7_sets | add @foo { ip saddr timeout 1h }
+later:s7_sets | add @foo { ip saddr expires 1h }
+later:s7_sets | add @foo { ip saddr comment "x" }
+later:s7_sets | add @foo { ip saddr comment foo }
+later:s7_sets | add @foo { ip saddr timeout 1h expires 2h comment "x" }
+later:s7_sets | add @foo { ip saddr timeout never }
+later:s7_sets | add @foo { ip saddr timeout 1h30m }
+later:s7_sets | add @foo { ip saddr comment bar* }
+later:s7_sets | add @m { 1.2.3.4 }
+later:s7_sets | add @foo { ip saddr counter }
+later:s7_sets | update @foo { ip saddr counter }
+later:s7_sets | delete @foo { ip saddr counter }
+later:s7_sets | add @foo { ip saddr counter packets 1 bytes 2 }
+later:s7_sets | add @foo { ip saddr limit rate 1/second }
+later:s7_sets | add @foo { ip saddr limit rate 1/second burst 2 packets }
+later:s7_sets | add @foo { ip saddr quota 1 bytes }
+later:s7_sets | add @foo { ip saddr quota over 1 bytes }
+later:s7_sets | add @foo { ip saddr ct count 5 }
+later:s7_sets | add @foo { ip saddr ct count over 5 }
+later:s7_sets | add @foo { ip saddr last }
+later:s7_sets | add @foo { ip saddr last used 1h }
+later:s7_sets | add @foo { ip saddr counter limit rate 1/second }
+later:s7_sets | add @foo { ip saddr timeout 1h counter }
+later:s7_sets | add @foo { ip saddr comment "x" counter }
+later:s7_sets | add @foo { ip saddr counter limit rate 1/second quota 1 bytes ct count 2 last }
+later:s7_sets | add @foo { ip saddr . tcp dport timeout 1h counter }
+later:s7_sets | add @foo { ip saddr counter counter }
+later:s7_sets | add @foo { ip saddr limit rate 1/second counter }
+later:s7_sets | add @foo { ip saddr } accept
+later:s7_sets | accept add @foo { ip saddr }
+later:s7_sets | add @foo { ip saddr } add @foo { ip daddr }
+
+# --- set_stmt third form: invalid
+fail | add @foo { ip saddr / 24 }
+fail | add @foo { ip saddr . tcp dport timeout 1h counter, 5.6.7.8 }
+fail | add @foo { }
+fail | add @foo { ; }
+fail | add @foo { ip saddr; }
+fail | add @foo { ip saddr, }
+fail | add @foo { ip saddr counter, }
+fail | add @foo { ip saddr timeout }
+fail | add @foo { ip saddr counter timeout 1h }
+fail | add @foo ip saddr
+
+# --- map_stmt: `add/update/delete <map-ref> { <key> [stateful] : <value> }`
+later:s7_sets | add @m { 1.2.3.4 : 5.6.7.8 }
+later:s7_sets | update @m { 1.2.3.4 : 5.6.7.8 }
+later:s7_sets | delete @m { 1.2.3.4 : 5.6.7.8 }
+later:s7_sets | add $m { 1.2.3.4 : 5.6.7.8 }
+later:s7_sets | add @m { ip saddr : 1.2.3.4 }
+later:s7_sets | add @m { ip saddr : ip daddr }
+later:s7_sets | add @m { ip saddr . tcp dport : ip daddr . tcp dport }
+later:s7_sets | add @m { 1.2.3.4 timeout 1h : 5.6.7.8 }
+later:s7_sets | add @m { 1.2.3.4 expires 1h : 5.6.7.8 }
+later:s7_sets | add @m { 1.2.3.4 comment "x" : 5.6.7.8 }
+later:s7_sets | add @m { 1.2.3.4 timeout 1h comment "x" : 5.6.7.8 }
+later:s7_sets | add @m { 1.2.3.4 : 5.6.7.8 timeout 1h }
+later:s7_sets | add @m { 1.2.3.4 : 5.6.7.8 comment "x" }
+later:s7_sets | add @m { 1.2.3.4 : 5.6.7.8 timeout 1h comment "x" }
+later:s7_sets | add @m { 1.2.3.4 counter : 5.6.7.8 }
+later:s7_sets | add @m { 1.2.3.4 timeout 1h counter : 5.6.7.8 }
+later:s7_sets | add @m { 1.2.3.4 counter limit rate 1/second quota 1 bytes : 5.6.7.8 }
+later:s7_sets | add @foo { ip saddr timeout 1h : 2 }
+later:s7_sets | add @foo { ip saddr : 2 }
+
+# --- map_stmt: invalid
+fail | add @m { 1.2.3.4 counter : drop }
+fail | add @m { 1.2.3.4 : drop }
+fail | add @m { 1.2.3.4 counter : accept }
+fail | add @m { 1.2.3.4 : 5.6.7.8, 9.9.9.9 : 1.1.1.1 }
+fail | add @m { 1.2.3.4 : 5.6.7.8, }
+fail | add @m { 1.2.3.4 : 5.6.7.8, 9.9.9.9 }
+fail | add @m { { 1.2.3.4 } : 5 }
+fail | add @m { 1.2.3.4 : }
+fail | add @m { : 5.6.7.8 }
+fail | add @m { 1.2.3.4 timeout : 5 }
+fail | add @m { 1.2.3.4 counter : }
+fail | add @m { 1.2.3.4 } : 5
+fail | add @m { 1.2.3.4 : 5 } extra
+
+# --- meter_stmt
+later:s7_sets | meter foo { ip saddr counter }
+later:s7_sets | meter foo size 128 { ip saddr counter }
+later:s7_sets | meter foo size 0 { ip saddr counter }
+later:s7_sets | meter foo { ip saddr accept }
+later:s7_sets | meter foo { ip saddr drop }
+later:s7_sets | meter foo { ip saddr return }
+later:s7_sets | meter foo { ip saddr jump bar }
+later:s7_sets | meter foo { ip saddr . tcp dport limit rate 1/second }
+later:s7_sets | meter foo { ip saddr timeout 1h counter }
+later:s7_sets | meter foo { ip saddr expires 1h counter }
+later:s7_sets | meter foo { ip saddr comment "x" counter }
+later:s7_sets | meter foo { ip saddr timeout 1h expires 2h comment "x" counter }
+later:s7_sets | meter foo { ip saddr timeout 1h limit rate 1/second }
+later:s7_sets | meter foo { 1.2.3.4 counter }
+later:s7_sets | meter foo { ip saddr counter packets 1 bytes 2 }
+later:s7_sets | meter foo { ip saddr queue num 1 }
+later:s7_sets | meter foo { ip saddr meta mark set 1 }
+later:s7_sets | meter foo { ip saddr snat to 1.2.3.4 }
+later:s7_sets | meter foo { ip saddr counter } accept
+later:s7_sets | accept meter foo { ip saddr counter }
+later:s7_sets | meter foo size 1 { ip saddr counter } accept
+later:s7_sets | meter foo { ip saddr counter } meter bar { ip daddr counter }
+fail | meter "foo" { ip saddr counter }
+fail | meter $foo { ip saddr counter }
+fail | meter 1 { ip saddr counter }
+later:s7_sets | meter never { ip saddr counter }
+fail | meter accept { ip saddr counter }
+fail | meter foo { ip saddr counter limit rate 1/second }
+fail | meter foo { ip saddr limit rate 1/second counter }
+fail | meter foo { ip saddr counter limit rate 1/second quota 1 bytes }
+fail | meter foo { ip saddr }
+fail | meter foo ip saddr counter
+fail | meter foo size { ip saddr counter }
+fail | meter foo size 1 { }
+fail | meter foo { }
+fail | meter foo { ip saddr accept; }
+fail | meter foo { ip saddr accept drop }
+fail | meter foo { ip saddr accept; drop }
+fail | meter foo { ip saddr counter } { ip daddr counter }
+
+# --- chain_stmt: jump/goto rule blocks
+later:s7_sets | jump { }
+later:s7_sets | goto { }
+later:s7_sets | jump { accept; }
+later:s7_sets | goto { drop; }
+later:s7_sets | jump { ip saddr 1.2.3.4 accept; }
+later:s7_sets | jump { accept; drop; }
+later:s7_sets | jump { accept; accept; }
+later:s7_sets | jump { accept\n }
+later:s7_sets | jump {\n accept;\n }
+later:s7_sets | jump {\n accept\n }\n
+later:s7_sets | jump {\n accept\n drop\n }
+later:s7_sets | jump { ; accept; }
+later:s7_sets | jump { accept ;; }
+later:s7_sets | jump { accept comment "x"; }
+later:s7_sets | jump { ip saddr 1.2.3.4 counter accept; }
+later:s7_sets | jump { ip saddr 1.2.3.4 accept; ip daddr 5.6.7.8 drop; }
+later:s7_sets | jump { jump { accept; }; }
+later:s7_sets | goto { goto { drop; }; }
+later:s7_sets | jump { return; }
+later:s7_sets | jump { continue; }
+later:s7_sets | jump { accept; } accept
+later:s7_sets | accept jump { accept; }
+later:s7_sets | jump { ; }
+later:s7_sets | jump { ;; }
+later:s7_sets | jump { accept; ; drop; }
+later:s7_sets | jump { meter foo { ip saddr counter }; }
+later:s7_sets | jump { add @foo { ip saddr }; }
+fail | jump { accept }
+fail | jump { ip saddr 1.2.3.4 accept }
+fail | jump { ip saddr 1.2.3.4 }
+fail | jump { foo }
+fail | jump accept;
+fail | jump ;
+fail | jump { return }
+fail | jump { accept comment "x" }
+fail | jump { accept; comment "x"; }
+fail | jump { comment "x"; accept; }
+fail | jump { accept; comment "x" }
+fail | jump { jump { } }
+
+# --- objref_stmt: object references (`<obj> name <stmt_expr>`)
+# counter name ... was already accepted by earlier stages as `counter` + a
+# match starting with symbol `name`; keep the earliest stage in its status.
+later:s4_expr | counter name foo
+later:s4_expr | counter name "foo"
+later:s4_expr | counter name $foo
+later:s4_expr | counter name foo.packets
+later:s4_expr | counter name 1
+later:s4_expr | counter name 1.2.3.4
+later:s4_expr | counter name foo . bar
+later:s4_expr | counter name foo/24
+later:s4_expr | counter name foo, bar
+later:s4_expr | counter name foo accept
+later:s4_expr | accept counter name foo
+later:s7_sets | counter name ip saddr
+later:s7_sets | counter name ip saddr . tcp dport
+later:s7_sets | counter name foo map @bar
+later:s7_sets | limit name foo
+later:s7_sets | limit name "foo"
+later:s7_sets | limit name $foo
+later:s7_sets | limit name foo.packets
+later:s7_sets | limit name foo accept
+later:s7_sets | quota name foo
+later:s7_sets | quota name "foo"
+later:s7_sets | quota name $foo
+later:s7_sets | quota name foo.packets
+# synproxy name ... was already accepted at stage 6 as `synproxy` + a match.
+later:s6_misc | synproxy name foo
+later:s6_misc | synproxy name "foo"
+later:s6_misc | synproxy name $foo
+later:s6_misc | synproxy name foo.packets
+later:s7_sets | tunnel name foo
+later:s7_sets | tunnel name "foo"
+later:s7_sets | tunnel name $foo
+later:s7_sets | tunnel name foo.packets
+later:s7_sets | ct timeout set foo
+later:s7_sets | ct timeout set "foo"
+later:s7_sets | ct timeout set $foo
+later:s7_sets | ct timeout set foo.packets
+later:s7_sets | ct expectation set foo
+later:s7_sets | ct expectation set "foo"
+later:s7_sets | ct expectation set $foo
+later:s7_sets | ct count name foo
+later:s7_sets | ct count name "foo"
+later:s7_sets | ct count name $foo
+fail | counter name
+fail | limit name
+fail | quota name
+fail | synproxy name
+fail | tunnel name
+fail | ct timeout set
+fail | ct expectation set
+fail | ct count name
+fail | counter name foo device bar
+fail | counter name foo bar
+fail | limit name foo bar
+fail | ct timeout set foo bar
+
+# --- verdict_map_stmt (already supplied by stage 4)
+later:s4_expr | meta mark vmap { 1 : drop }
+later:s4_expr | meta mark vmap { 1 : drop, 2 : accept }
+later:s4_expr | meta mark vmap { 1 : drop, }
+later:s4_expr | meta mark vmap { 1 : jump other }
+later:s4_expr | meta mark vmap { 1 timeout 1h : drop }
+later:s4_expr | meta mark vmap @foo
+later:s4_expr | meta mark vmap $foo
+later:s4_expr | meta mark vmap { 1 : drop } accept
+later:s4_expr | ip saddr vmap { 1.2.3.4 : drop }
+later:s4_expr | ip saddr vmap { 1.2.3.4 : accept, 5.6.7.8 : drop }
+later:s4_expr | ip saddr vmap @seen
+fail | meta mark vmap { 1 : drop
+fail | meta mark vmap { }
+fail | meta mark vmap { 1 : }
+fail | meta mark vmap { ip saddr : drop }

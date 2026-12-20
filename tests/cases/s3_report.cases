@@ -1,0 +1,89 @@
+# status | rule text          status = ok | fail | later:<stage-id>   (add @1.1 to skip the nft oracle)
+# s3_report: log and reject statements.
+
+# --- log: LOG log_arg* (arguments may repeat in any order)
+later:s3_report | log
+later:s3_report | log prefix "foo"
+later:s3_report | log prefix foo
+later:s3_report | log prefix "a b"
+later:s3_report | log prefix foo-bar
+later:s3_report | log group 1
+later:s3_report | log snaplen 64
+later:s3_report | log queue-threshold 10
+later:s3_report | log level emerg
+later:s3_report | log level alert
+later:s3_report | log level crit
+later:s3_report | log level err
+later:s3_report | log level warn
+later:s3_report | log level notice
+later:s3_report | log level info
+later:s3_report | log level debug
+later:s3_report | log level audit
+later:s3_report | log flags tcp sequence
+later:s3_report | log flags tcp options
+later:s3_report | log flags tcp sequence, options
+later:s3_report | log flags tcp sequence,options
+later:s3_report | log flags ip options
+later:s3_report | log flags skuid
+later:s3_report | log flags ether
+later:s3_report | log flags all
+later:s3_report | log group 1 prefix foo level info flags tcp sequence, options snaplen 128 queue-threshold 5
+later:s3_report | log snaplen 1 snaplen 2
+later:s3_report | log prefix "x" prefix "y"
+later:s3_report | log flags tcp sequence accept
+later:s3_report | log accept
+later:s3_report | accept log
+fail | log prefix
+fail | log prefix accept
+fail | log prefix "a" "b"
+fail | log group
+fail | log group foo
+fail | log snaplen
+fail | log snaplen foo
+fail | log queue-threshold
+fail | log queue-threshold foo
+fail | log level
+fail | log level foo
+fail | log level 3
+fail | log level info extra
+fail | log flags
+fail | log flags foo
+fail | log flags ip
+fail | log flags tcp
+fail | log flags tcp sequence,
+fail | log flags tcp sequence sequence
+fail | log foo
+
+# --- reject: REJECT [with (...)]
+later:s3_report | reject
+later:s3_report | reject accept
+later:s3_report | reject with icmp host-unreachable
+later:s3_report | reject with icmp type host-unreachable
+later:s3_report | reject with icmp type 3
+later:s3_report | reject with icmp 3
+later:s3_report | reject with icmp type foo
+later:s3_report | reject with icmp foo
+later:s3_report | reject with icmp type 0x3
+later:s3_report | reject with icmpv6 no-route
+later:s3_report | reject with icmpv6 type no-route
+later:s3_report | reject with icmpv6 type 3
+later:s3_report | reject with icmpx host-unreachable
+later:s3_report | reject with icmpx type host-unreachable
+later:s3_report | reject with icmpx type 3
+later:s3_report | reject with tcp reset
+later:s3_report | reject with tcp reset accept
+later:s3_report | reject with icmp type host-unreachable accept
+fail | reject with
+fail | reject with icmp
+fail | reject with icmp type
+fail | reject with icmp type accept
+fail | reject with icmp type -1
+fail | reject with icmpv6
+fail | reject with icmpv6 type
+fail | reject with icmpx
+fail | reject with icmpx type
+fail | reject with tcp
+fail | reject with tcp type 1
+fail | reject with udp reset
+fail | reject with foo
+fail | reject with tcp reset foo

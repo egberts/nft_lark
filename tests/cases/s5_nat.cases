@@ -1,0 +1,243 @@
+# status | rule text          status = ok | fail | later:<stage-id>   (add @1.1 to skip the nft oracle)
+# s5_nat: nat_stmt (snat/dnat), masq_stmt, redir_stmt and tproxy_stmt.
+
+# --- snat/dnat: base expressions and TO forms
+later:s5_nat | snat to 1.2.3.4
+later:s5_nat | dnat to 1.2.3.4
+later:s5_nat | snat 1.2.3.4
+later:s5_nat | dnat 1.2.3.4
+later:s5_nat | snat to 80
+later:s5_nat | snat to "1.2.3.4"
+later:s5_nat | snat to foo
+later:s5_nat | snat to $foo
+later:s5_nat | snat to ip saddr
+later:s5_nat | snat to ip daddr
+later:s5_nat | dnat to ip daddr
+later:s5_nat | snat to tcp dport
+later:s5_nat | snat to ip saddr . tcp sport
+later:s5_nat | snat to ip saddr | 2
+later:s5_nat | snat to (ip saddr | 2)
+later:s5_nat | snat to meta mark
+later:s5_nat | snat to ct mark
+later:s5_nat | snat to numgen random mod 10
+later:s5_nat | snat to @ll, 0, 4
+later:s5_nat | snat to foo, bar
+later:s5_nat | snat to 1.2.3.4, 5.6.7.8
+later:s5_nat | snat to 1.2.3.4-5.6.7.8
+later:s5_nat | snat to 1.2.3.4/24
+later:s5_nat | snat to 1.2.3.4, 5.6.7.8 random
+
+# --- snat/dnat: address and port (colon) forms
+later:s5_nat | snat to 1.2.3.4:1024
+later:s5_nat | snat to 1.2.3.4 : 1024
+later:s5_nat | snat to :1024
+later:s5_nat | snat to : 1024
+later:s5_nat | snat :1024
+later:s5_nat | snat to 1.2.3.4 : 1024-2048
+later:s5_nat | snat to 1.2.3.4:1024-2048
+later:s5_nat | snat to [::1]:80
+later:s5_nat | snat to [2001:db8::1] : 80
+later:s5_nat | snat to ip saddr : 1024
+later:s5_nat | snat to tcp sport : 1024
+later:s5_nat | snat to ip saddr : tcp sport
+later:s5_nat | snat to ip saddr . tcp sport : 1024
+later:s5_nat | snat to @ll, 0, 4 : 1024
+
+# --- snat/dnat: nf_key_proto family forms
+later:s5_nat | snat ip to 1.2.3.4
+later:s5_nat | snat ip6 to ::1
+later:s5_nat | dnat ip6 to ::1
+later:s5_nat | snat ip to 1.2.3.4:1024
+later:s5_nat | snat ip to 1.2.3.4 : 1024
+later:s5_nat | snat ip6 to [::1]:80
+fail | snat ip 1.2.3.4
+fail | snat ip 1.2.3.4:1024
+later:s5_nat | snat ip saddr : 1024
+later:s5_nat | snat ip saddr . tcp sport : 1024
+later:s5_nat | snat ip to 1.2.3.4 random persistent
+later:s5_nat | snat ip to 1.2.3.4 random, persistent
+
+# --- snat/dnat: maps
+later:s5_nat | snat to ip saddr map { 1.2.3.4 : 5.6.7.8 }
+later:s5_nat | snat to ip saddr map { 1.2.3.4 : 5.6.7.8, 5.6.7.8 : 1.2.3.4 }
+later:s5_nat | dnat to ip daddr map @foo
+later:s5_nat | snat to ip saddr map $foo
+later:s5_nat | snat to ip saddr . tcp sport map { 1.2.3.4 . 80 : 5.6.7.8 }
+later:s5_nat | dnat to ip daddr . tcp dport map { 1.2.3.4 . 80 : 5.6.7.8 . 8080 }
+later:s5_nat | snat to ip saddr map { 1.2.3.4 : 5.6.7.8 } : 1024
+later:s5_nat | snat to ip saddr map { 1.2.3.4 : 5.6.7.8 } random
+later:s5_nat | snat to ip saddr map { 1.2.3.4 : 5.6.7.8 } random, persistent
+later:s5_nat | snat to ip saddr map { 1.2.3.4 : 5.6.7.8 } : 1024 random
+later:s5_nat | snat to ip saddr . tcp sport map { 1.2.3.4 . 80 : 5.6.7.8 } : 1024 random, persistent
+
+# --- snat/dnat: prefix and interval forms
+later:s5_nat | snat ip prefix to 1.2.3.0/24
+later:s5_nat | snat prefix to 1.2.3.0/24
+later:s5_nat | dnat ip6 prefix to 2001:db8::/32
+later:s5_nat | snat prefix to 1.2.3.0/24 random
+later:s5_nat | snat ip prefix to 1.2.3.0/24 random, persistent
+later:s5_nat | snat ip interval to 1.2.3.4-1.2.3.10
+later:s5_nat | snat interval to 1.2.3.4-1.2.3.10
+later:s5_nat | snat ip interval to 1.2.3.4
+later:s5_nat | snat interval to 1.2.3.4
+later:s5_nat | snat ip6 interval to 2001:db8::1-2001:db8::10
+later:s5_nat | snat ip interval to 1.2.3.4-1.2.3.10 persistent
+
+# --- snat/dnat: addr . port concatenation form
+later:s5_nat | snat ip addr . port to 1.2.3.4
+later:s5_nat | snat ip addr . port to ip saddr
+later:s5_nat | snat ip addr . port to 1.2.3.4 . 80
+later:s5_nat | snat ip6 addr . port to [::1] . 80
+later:s5_nat | dnat ip addr . port to ip daddr . tcp dport
+later:s5_nat | snat ip addr . port to 1.2.3.4 . 80 random
+later:s5_nat | snat ip addr . port to 1.2.3.4 . 80 random, persistent
+
+# --- nf_nat_flags
+later:s5_nat | snat to 1.2.3.4 random
+later:s5_nat | snat to 1.2.3.4 fully-random
+later:s5_nat | snat to 1.2.3.4 persistent
+later:s5_nat | snat to 1.2.3.4 random, persistent
+later:s5_nat | snat to 1.2.3.4 random,persistent,fully-random
+later:s5_nat | snat to 1.2.3.4 random persistent
+later:s5_nat | snat to 1.2.3.4 random, persistent fully-random
+later:s5_nat | snat to 1.2.3.4 random, persistent persistent
+later:s5_nat | snat to 1.2.3.4:1024 random
+later:s5_nat | snat to 1.2.3.4 : 1024 random, persistent
+later:s5_nat | snat to 1.2.3.4 : 1024 random persistent
+
+# --- masquerade
+later:s5_nat | masquerade
+later:s5_nat | masquerade random
+later:s5_nat | masquerade fully-random
+later:s5_nat | masquerade persistent
+later:s5_nat | masquerade random, persistent
+later:s5_nat | masquerade random,persistent,fully-random
+later:s5_nat | masquerade to : 1024
+later:s5_nat | masquerade to :1024
+later:s5_nat | masquerade to : 1024-2048
+later:s5_nat | masquerade to : foo
+later:s5_nat | masquerade to : foo, bar
+later:s5_nat | masquerade to : 1024 random
+later:s5_nat | masquerade to : 1024 fully-random
+later:s5_nat | masquerade to : 1024 random, persistent
+later:s5_nat | masquerade accept
+later:s5_nat | accept masquerade
+
+# --- redirect
+later:s5_nat | redirect
+later:s5_nat | redirect to 80
+later:s5_nat | redirect to :80
+later:s5_nat | redirect to : 80
+later:s5_nat | redirect to 80-90
+later:s5_nat | redirect to :80-90
+later:s5_nat | redirect to foo
+later:s5_nat | redirect to foo, bar
+later:s5_nat | redirect to ip saddr
+later:s5_nat | redirect to tcp dport
+later:s5_nat | redirect random
+later:s5_nat | redirect persistent
+later:s5_nat | redirect fully-random
+later:s5_nat | redirect random, persistent
+later:s5_nat | redirect to 80 random
+later:s5_nat | redirect to :80 random
+later:s5_nat | redirect to 80 random, persistent
+later:s5_nat | redirect to :80 random, persistent
+fail | redirect to 80 persistent random
+later:s5_nat | redirect accept
+
+# --- tproxy
+later:s5_nat | tproxy to 1.2.3.4
+later:s5_nat | tproxy to 1.2.3.4:80
+later:s5_nat | tproxy to 1.2.3.4 : 80
+later:s5_nat | tproxy to :80
+later:s5_nat | tproxy to : 80
+later:s5_nat | tproxy to 80
+later:s5_nat | tproxy to "foo"
+later:s5_nat | tproxy to foo, bar
+later:s5_nat | tproxy to ip saddr
+later:s5_nat | tproxy to ip saddr : 1024
+later:s5_nat | tproxy to ip saddr . tcp sport
+later:s5_nat | tproxy to numgen random mod 10
+later:s5_nat | tproxy to @ll, 0, 4
+later:s5_nat | tproxy ip to 1.2.3.4
+later:s5_nat | tproxy ip to 1.2.3.4:80
+later:s5_nat | tproxy ip to 1.2.3.4 : 80
+later:s5_nat | tproxy ip to :80
+later:s5_nat | tproxy ip to : 80
+later:s5_nat | tproxy ip to ip saddr : 1024
+later:s5_nat | tproxy ip6 to ::1
+later:s5_nat | tproxy ip6 to [::1]:80
+later:s5_nat | tproxy ip6 to ::1 : 80
+later:s5_nat | tproxy ip6 to :80
+later:s5_nat | tproxy ip6 to : 80
+
+# --- multiple statements
+later:s5_nat | snat to 1.2.3.4 accept
+later:s5_nat | accept snat to 1.2.3.4
+later:s5_nat | snat to 1.2.3.4 drop
+later:s5_nat | tproxy to 1.2.3.4 accept
+later:s5_nat | snat to 1.2.3.4 masquerade
+later:s5_nat | snat to 1.2.3.4 redirect
+
+# --- invalid snat/dnat
+fail | snat
+fail | dnat
+fail | snat to
+fail | snat to :
+fail | snat to 1.2.3.4 :
+fail | snat to 1.2.3.4 random,
+fail | snat to 1.2.3.4 random,, persistent
+fail | snat to 1.2.3.4,
+fail | snat to { 1.2.3.4, 5.6.7.8 }
+later:s5_nat | snat ip :1024
+fail | snat ip to :1024
+fail | snat ip to 1.2.3.4 : 1024 : 2048
+fail | snat ip addr port to 1.2.3.4
+fail | snat ip addr . port 1.2.3.4
+fail | snat ip addr . to 1.2.3.4
+fail | snat ip addr . port to
+fail | snat interval 1.2.3.4-1.2.3.10
+fail | snat ip interval 1.2.3.4-1.2.3.10
+fail | snat prefix 1.2.3.0/24
+fail | snat ip prefix to
+fail | snat ip prefix to 1.2.3.0/24 : 1024
+fail | snat to 1.2.3.4 foo random
+fail @1.1 | snat to @foo
+
+# --- invalid masquerade
+fail | masquerade to 1024
+fail | masquerade to 1.2.3.4
+fail | masquerade : 1024
+fail | masquerade to :
+fail | masquerade random,
+fail | masquerade random persistent
+fail | masquerade foo
+fail | masquerade to : 1024 random,
+fail | masquerade to : 1024 random persistent
+
+# --- invalid redirect
+fail | redirect to
+fail | redirect to :
+fail | redirect to 80 : 90
+fail | redirect to :80 :90
+fail | redirect to { 80, 90 }
+fail | redirect to 80, 90
+fail | redirect random,
+fail | redirect random persistent
+fail | redirect random, to 80
+fail | redirect foo
+fail | redirect to 80 random,
+
+# --- invalid tproxy
+fail | tproxy
+fail | tproxy to
+fail | tproxy to :
+fail | tproxy ip to
+fail | tproxy ip to :
+fail | tproxy foo to 1.2.3.4
+fail | tproxy ip foo 1.2.3.4
+fail | tproxy to 1.2.3.4 random
+fail | tproxy ip to 1.2.3.4 random
+fail | tproxy ip addr . port to 1.2.3.4
+fail | tproxy ip interval to 1.2.3.4-1.2.3.10
+fail | tproxy ip prefix to 1.2.3.0/24

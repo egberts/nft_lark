@@ -1,0 +1,244 @@
+# Top-level input cases for stage 8 (`full_start`, parser_bison.y `input`).
+# Syntax:  later:s8_top @top | <complete nft input>
+#          fail @top         | <complete nft input>
+# `@top` selects the `full_start` entry point; standalone rule cases use `start`.
+# `\n` in the case text is expanded to a newline by harness.load_cases().
+
+# --- common_block declarations ---
+later:s8_top @top | define x = 1
+later:s8_top @top | define x = { 1, 2 }
+later:s8_top @top | define x = -1
+later:s8_top @top | redefine x = 1
+later:s8_top @top | undefine x
+later:s8_top @top | include "foo.nft"
+
+# --- add_cmd: tables, chains, rules ---
+later:s8_top @top | add table inet t
+later:s8_top @top | add table t
+later:s8_top @top | add table inet t { }
+later:s8_top @top | add table inet t {\n  chain c {\n    type filter hook input priority 0; policy accept;\n  }\n}
+later:s8_top @top | add chain inet t c
+later:s8_top @top | add chain inet t c { type filter hook input priority 0; policy accept; }
+later:s8_top @top | add rule inet t c tcp dport 22 accept
+later:s8_top @top | add rule inet t c counter packets 1 bytes 2 accept
+later:s8_top @top | add rule inet t c meta mark set 1 accept
+later:s8_top @top | add table inet t\nadd chain inet t c\nadd rule inet t c tcp dport 22 accept
+
+# --- add_cmd: sets, maps, elements, flowtables ---
+later:s8_top @top | add set inet t s { type ipv4_addr; }
+later:s8_top @top | add set inet t s { type ipv4_addr; flags interval; elements = { 1.2.3.4 } }
+later:s8_top @top | add set inet t s { typeof ip saddr; }
+later:s8_top @top | add map inet t m { type ipv4_addr : verdict; elements = { 1.2.3.4 : accept } }
+later:s8_top @top | add map inet t m { typeof ip saddr : meta mark; }
+later:s8_top @top | add element inet t s { 1.2.3.4 }
+later:s8_top @top | add element inet t s { 1.2.3.4, 5.6.7.8 }
+later:s8_top @top | add flowtable inet t ft { hook ingress priority 0; devices = { eth0, eth1 }; }
+
+# --- add_cmd: stateful objects ---
+later:s8_top @top | add counter inet t c
+later:s8_top @top | add counter inet t c { packets 1 bytes 2; }
+later:s8_top @top | add counter inet t c { }
+later:s8_top @top | add quota inet t q { over 1024 bytes; }
+later:s8_top @top | add quota inet t q { over 1024 bytes used 10 bytes; }
+later:s8_top @top | add quota inet t q { until 1024 bytes; }
+later:s8_top @top | add limit inet t l { rate 10/second burst 5 packets; }
+later:s8_top @top | add limit inet t l { rate over 10/second; }
+later:s8_top @top | add limit inet t l { rate 10 mbytes/second; }
+later:s8_top @top | add limit inet t l { rate over 10 mbytes/second burst 5 mbytes; }
+later:s8_top @top | add secmark inet t sm "foo"
+later:s8_top @top | add secmark inet t sm { "foo" }
+later:s8_top @top | add synproxy inet t sp { mss 1460 wscale 7 timestamp sack-perm; }
+later:s8_top @top | add synproxy inet t sp mss 1460 wscale 7 timestamp sack-perm
+
+# --- add_cmd: conntrack helpers/timeouts/expectations/counts ---
+later:s8_top @top | add ct helper inet t h { type "ftp" protocol tcp; }
+later:s8_top @top | add ct timeout inet t to { protocol tcp; policy = { established : 10, close : 5 }; }
+later:s8_top @top | add ct expectation inet t ex { protocol tcp; dport 22; timeout 10s; }
+later:s8_top @top | add ct count inet t cl { over 10; }
+
+# --- add_cmd: tunnels and nested tunnel configs ---
+later:s8_top @top | add tunnel inet t tun { id 1; ip saddr 1.2.3.4; }
+later:s8_top @top | add tunnel inet t tun { id 1; ip saddr 1.2.3.4; ip6 daddr ::1; sport 123; dport 456; ttl 64; tos 8; }
+later:s8_top @top | add tunnel inet t tun { id 1; erspan { version 1; index 2; direction ingress; id 3; }; }
+later:s8_top @top | add tunnel inet t tun { id 1; vxlan { gbp 1; }; }
+later:s8_top @top | add tunnel inet t tun { id 1; geneve { class 1 opt-type 2 data "x"; }; }
+
+# --- create / insert / replace ---
+later:s8_top @top | create table inet t { }
+later:s8_top @top | create chain inet t c { }
+later:s8_top @top | create set inet t s { type ipv4_addr; }
+later:s8_top @top | create map inet t m { type ipv4_addr : verdict; }
+later:s8_top @top | create element inet t s { 1.2.3.4 }
+later:s8_top @top | create flowtable inet t ft { hook ingress priority 0; devices = { eth0 }; }
+later:s8_top @top | create counter inet t c
+later:s8_top @top | create counter inet t c packets 1 bytes 2
+later:s8_top @top | create quota inet t q until 1024 bytes
+later:s8_top @top | create ct helper inet t h { type "ftp" protocol tcp; }
+later:s8_top @top | create ct timeout inet t to { protocol tcp; policy = { established : 10 }; }
+later:s8_top @top | create ct expectation inet t ex { protocol tcp; dport 22; timeout 10s; }
+later:s8_top @top | create limit inet t l rate 10/second
+later:s8_top @top | create secmark inet t sm "foo"
+later:s8_top @top | create synproxy inet t sp mss 1460 wscale 7
+later:s8_top @top | create tunnel inet t tun { id 1; ip saddr 1.2.3.4; }
+later:s8_top @top | create ct count inet t cl { over 10; }
+later:s8_top @top | insert rule inet t c tcp dport 22 accept
+later:s8_top @top | replace rule inet t c handle 1 accept
+
+# --- delete / destroy / get ---
+later:s8_top @top | delete table inet t
+later:s8_top @top | delete table inet handle 1
+later:s8_top @top | delete chain inet t c
+later:s8_top @top | delete chain inet t c { }
+later:s8_top @top | delete rule inet t c handle 1
+later:s8_top @top | delete set inet t s
+later:s8_top @top | delete set inet t handle 1
+later:s8_top @top | delete map inet t m
+later:s8_top @top | delete element inet t s { 1.2.3.4 }
+later:s8_top @top | delete flowtable inet t ft
+later:s8_top @top | delete flowtable inet t handle 1
+later:s8_top @top | delete counter inet t c
+later:s8_top @top | delete quota inet t q
+later:s8_top @top | delete ct helper inet t h
+later:s8_top @top | delete limit inet t l
+later:s8_top @top | delete secmark inet t sm
+later:s8_top @top | delete synproxy inet t sp
+later:s8_top @top | delete tunnel inet t tun
+later:s8_top @top | delete ct count inet t cl
+later:s8_top @top | destroy table inet t
+later:s8_top @top | destroy chain inet t c
+later:s8_top @top | destroy rule inet t c handle 1
+later:s8_top @top | destroy set inet t s
+later:s8_top @top | destroy map inet t m
+later:s8_top @top | destroy element inet t s { 1.2.3.4 }
+later:s8_top @top | destroy flowtable inet t ft
+later:s8_top @top | destroy counter inet t c
+later:s8_top @top | destroy quota inet t q
+later:s8_top @top | destroy ct helper inet t h
+later:s8_top @top | destroy limit inet t l
+later:s8_top @top | destroy secmark inet t sm
+later:s8_top @top | destroy synproxy inet t sp
+later:s8_top @top | destroy tunnel inet t tun
+later:s8_top @top | destroy ct count inet t cl
+later:s8_top @top | get element inet t s { 1.2.3.4 }
+
+# --- list / reset / flush / rename ---
+later:s8_top @top | list table inet t
+later:s8_top @top | list tables
+later:s8_top @top | list tables inet
+later:s8_top @top | list chain inet t c
+later:s8_top @top | list chains
+later:s8_top @top | list chains inet t
+later:s8_top @top | list sets
+later:s8_top @top | list set inet t s
+later:s8_top @top | list counters
+later:s8_top @top | list counter inet t c
+later:s8_top @top | list quotas
+later:s8_top @top | list quota inet t q
+later:s8_top @top | list limits
+later:s8_top @top | list limit inet t l
+later:s8_top @top | list secmarks
+later:s8_top @top | list secmark inet t sm
+later:s8_top @top | list synproxys
+later:s8_top @top | list synproxy inet t sp
+later:s8_top @top | list ruleset
+later:s8_top @top | list flow tables inet
+later:s8_top @top | list flow table inet t s
+later:s8_top @top | list meters inet
+later:s8_top @top | list meter inet t m
+later:s8_top @top | list flowtables
+later:s8_top @top | list flowtable inet t ft
+later:s8_top @top | list maps
+later:s8_top @top | list map inet t m
+later:s8_top @top | list ct helpers table inet t
+later:s8_top @top | list ct helper inet t h
+later:s8_top @top | list ct timeout table inet t
+later:s8_top @top | list ct timeout inet t to
+later:s8_top @top | list ct expectation table inet t
+later:s8_top @top | list hooks
+later:s8_top @top | list hooks inet device eth0
+later:s8_top @top | list tunnels
+later:s8_top @top | list tunnel inet t tun
+later:s8_top @top | list ct count inet t cl
+# scanner.l only offers COUNTS in CMD_LIST, not after `ct`; see README lexer caveat.
+later:s8_top @top @1.1 | list ct counts
+later:s8_top @top | reset counters
+later:s8_top @top | reset counter inet t c
+later:s8_top @top | reset quotas
+later:s8_top @top | reset quota inet t q
+later:s8_top @top | reset rules
+later:s8_top @top | reset rules inet t
+later:s8_top @top | reset rules inet t c
+later:s8_top @top | reset rules chain inet t c
+later:s8_top @top | reset rule inet t c handle 1
+later:s8_top @top | reset element inet t s { 1.2.3.4 }
+later:s8_top @top | reset set inet t s
+later:s8_top @top | reset map inet t m
+later:s8_top @top | flush table inet t
+later:s8_top @top | flush chain inet t c
+later:s8_top @top | flush set inet t s
+later:s8_top @top | flush map inet t m
+later:s8_top @top | flush flow table inet t s
+later:s8_top @top | flush meter inet t m
+later:s8_top @top | flush ruleset
+later:s8_top @top | flush ruleset inet
+later:s8_top @top | rename chain inet t c d
+
+# --- import / export / monitor / describe ---
+later:s8_top @top | import ruleset json
+later:s8_top @top | import json
+later:s8_top @top | export ruleset xml
+later:s8_top @top | export vm json
+later:s8_top @top | monitor new tables json
+later:s8_top @top | monitor destroy ruleset
+later:s8_top @top | monitor
+later:s8_top @top | describe tcp dport
+later:s8_top @top | describe meta mark
+
+# --- multiple commands / separators ---
+later:s8_top @top | add table inet t; add chain inet t c; add rule inet t c accept
+later:s8_top @top | add table inet t;\nlist ruleset;
+
+# --- more valid forms ---
+later:s8_top @top | add rule inet t c tcp dport 22
+later:s8_top @top | add tunnel inet t tun { }
+
+# --- syntax errors ---
+fail @top | add
+fail @top | add table
+fail @top | add table inet
+fail @top | add table inet t {
+fail @top | add table inet t { } }
+fail @top | add chain inet t c { type filter hook input priority 0;
+fail @top | add rule inet t c
+fail @top | add set inet t s { type ipv4_addr }
+fail @top | add map inet t m { type ipv4_addr }
+fail @top | add element inet t s
+fail @top | add counter inet t c { packets 1; }
+fail @top | add quota inet t q { used 1 bytes; }
+fail @top | add limit inet t l { rate 10; }
+fail @top | add ct helper inet t h { protocol tcp; }
+fail @top | add ct timeout inet t to { protocol tcp }
+fail @top | delete table
+fail @top | delete rule inet t c
+fail @top | list table
+fail @top | flush
+fail @top | rename chain inet t c
+fail @top | import
+fail @top | export
+fail @top | describe
+fail @top | define x 1
+fail @top | undefine
+fail @top | garbage
+fail @top | accept
+fail @top | jump other
+fail @top | add table inet t add table inet t2
+fail @top | add table inet t garbage
+fail @top | list tables inet t
+fail @top | list flow tables inet t
+fail @top | list meters inet t
+fail @top | list ct helpers
+fail @top | list ct timeouts
+fail @top | list ct expectations inet t ex
+fail @top | describe accept
+fail @top | add secmark inet t sm "foo" { }
+fail @top | create counter inet t c { packets 1 bytes 2; }

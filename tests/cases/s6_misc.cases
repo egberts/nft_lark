@@ -1,0 +1,275 @@
+# status | rule text          status = ok | fail | later:<stage-id>   (add @1.1 to skip the nft oracle)
+# s6_misc: queue_stmt, dup_stmt, fwd_stmt, synproxy_stmt, optstrip_stmt, xt_stmt.
+# Known contextual-lexer approximation (not in cases): `queue num 1 to 2`
+# is accepted by the grammar as `queue num 1` + `to 2`, but nft rejects it.
+
+# --- queue: compatibility form (num / flags arguments)
+later:s6_misc | queue
+later:s6_misc | queue num 1
+later:s6_misc | queue num 0
+later:s6_misc | queue num 1-2
+later:s6_misc | queue num 1 - 2
+later:s6_misc | queue num $foo
+later:s6_misc | queue num 1 - $foo
+later:s6_misc | queue num $foo - 2
+later:s6_misc | queue num $foo - $bar
+later:s6_misc | queue bypass
+later:s6_misc | queue fanout
+later:s6_misc | queue bypass, fanout
+later:s6_misc | queue bypass,fanout
+later:s6_misc | queue num 1 bypass
+later:s6_misc | queue bypass num 1
+later:s6_misc | queue num 1 fanout bypass
+later:s6_misc | queue num 1 num 2
+later:s6_misc | queue bypass fanout
+later:s6_misc | queue bypass,fanout num 1
+later:s6_misc | queue num 1-2 bypass,fanout
+
+# --- queue: explicit `to`, `flags ... to` and `flags ... num` forms
+later:s6_misc | queue to 1
+later:s6_misc | queue to 1-2
+later:s6_misc | queue to 1 - 2
+later:s6_misc | queue to $foo
+later:s6_misc | queue to $foo-2
+later:s6_misc | queue to $foo - $bar
+later:s6_misc | queue to numgen random mod 10
+later:s6_misc | queue to numgen inc mod 10
+later:s6_misc | queue to numgen random mod 10 offset 5
+later:s6_misc | queue to jhash ip saddr mod 10
+later:s6_misc | queue to jhash ip saddr . tcp dport mod 10 seed 1
+later:s6_misc | queue to symhash mod 10
+later:s6_misc | queue to ip saddr map { 1.2.3.4 : 5 }
+later:s6_misc | queue to ip saddr map @foo
+later:s6_misc | queue to ip saddr map $foo
+later:s6_misc | queue flags bypass to 1
+later:s6_misc | queue flags fanout to 1-2
+later:s6_misc | queue flags bypass,fanout to 1
+later:s6_misc | queue flags fanout,bypass to 1
+later:s6_misc | queue flags bypass,fanout to 1-2
+later:s6_misc | queue flags bypass num 1
+later:s6_misc | queue flags bypass,fanout num 1
+later:s6_misc | queue flags bypass num 1-2
+later:s6_misc | queue flags bypass num $foo
+later:s6_misc | queue flags bypass to numgen random mod 10
+later:s6_misc | queue flags bypass to jhash ip saddr mod 10
+later:s6_misc | queue flags bypass to ip saddr map { 1.2.3.4 : 5 }
+
+# --- queue: invalid forms
+fail | queue flags bypass num numgen random mod 10
+fail | queue flags bypass
+fail | queue flags bypass,fanout
+fail | queue flags num 1
+fail | queue flags to 1
+fail | queue flags
+fail | queue flags bypass to
+fail | queue flags bypass num
+fail | queue flags bypass fanout to 1
+fail | queue num 1 foo
+fail | queue flags bypass num 1 foo
+fail | queue foo
+fail | queue num
+fail | queue to
+fail | queue to 1 bypass
+fail | queue to 1,2
+fail | queue to 1/2
+fail | queue to ip saddr
+fail | queue to "foo"
+fail | queue to (1)
+fail | queue to 1 . 2
+fail | queue num 1-2-3
+fail | queue num 1,2
+fail | queue num "1"
+fail | queue bypass to 1
+fail @1.1 | queue num $foo-$bar
+fail @1.1 | queue to $foo-$bar
+
+# --- dup: `dup to <stmt_expr> [device <stmt_expr>]`
+later:s6_misc | dup to 1.2.3.4
+later:s6_misc | dup to 1.2.3.4 device eth0
+later:s6_misc | dup to 1.2.3.4 device "eth0"
+later:s6_misc | dup to ip saddr device eth0
+later:s6_misc | dup to ip saddr . tcp dport device eth0
+later:s6_misc | dup to 1.2.3.4 device ip saddr
+later:s6_misc | dup to 1.2.3.4 device numgen random mod 10
+later:s6_misc | dup to $foo
+later:s6_misc | dup to 1
+later:s6_misc | dup to "foo"
+later:s6_misc | dup to @ll, 0, 4
+later:s6_misc | dup to 1 device eth0 accept
+later:s6_misc | accept dup to 1
+later:s6_misc | dup to 1.2.3.4 accept
+
+# --- dup: invalid forms
+fail | dup 1.2.3.4
+fail | dup to
+fail | dup to 1 device
+fail | dup to 1 device 2 device 3
+fail | dup device eth0
+fail | dup to 1.2.3.4 device eth0 random
+
+# --- fwd: `fwd to <stmt_expr>` and `fwd <nf_key_proto> to <addr> device <dev>`
+later:s6_misc | fwd to eth0
+later:s6_misc | fwd to "eth0"
+later:s6_misc | fwd to 1.2.3.4
+later:s6_misc | fwd to ip saddr
+later:s6_misc | fwd to numgen random mod 10
+later:s6_misc | fwd to ip saddr . tcp dport
+later:s6_misc | fwd to eth0 accept
+later:s6_misc | accept fwd to eth0
+later:s6_misc | fwd ip to 1.2.3.4 device eth0
+later:s6_misc | fwd ip6 to ::1 device eth0
+later:s6_misc | fwd ip6 to [::1] device eth0
+later:s6_misc | fwd ip to ip saddr device eth0
+later:s6_misc | fwd ip to 1.2.3.4 device "eth0"
+later:s6_misc | fwd ip to 1.2.3.4 device 1
+later:s6_misc | fwd ip to 1.2.3.4 device ip saddr
+later:s6_misc | fwd ip to ip saddr . tcp sport device eth0
+later:s6_misc | fwd ip to @ll, 0, 4 device eth0
+
+# --- fwd: invalid forms
+fail | fwd ip to 1.2.3.4
+fail | fwd ip to 1.2.3.4 device
+fail | fwd ip to 1.2.3.4 device eth0 device eth1
+fail | fwd to eth0 device eth1
+fail | fwd to
+fail | fwd ip to
+fail | fwd
+fail | fwd ip4 to 1.2.3.4 device eth0
+
+# --- synproxy: optional mss / wscale / timestamp / sack-perm arguments
+later:s6_misc | synproxy
+later:s6_misc | synproxy mss 1460
+later:s6_misc | synproxy maxseg 1460
+later:s6_misc | synproxy wscale 7
+later:s6_misc | synproxy timestamp
+later:s6_misc | synproxy sack-perm
+later:s6_misc | synproxy sack-permitted
+later:s6_misc | synproxy mss 1460 wscale 7 timestamp sack-perm
+later:s6_misc | synproxy timestamp mss 1460
+later:s6_misc | synproxy mss 1460 mss 1460
+later:s6_misc | synproxy wscale 14
+later:s6_misc | synproxy wscale 15
+later:s6_misc | synproxy mss 0
+later:s6_misc | synproxy timestamp sack-perm accept
+later:s6_misc | synproxy accept
+later:s6_misc | accept synproxy
+later:s6_misc | synproxy wscale 7 wscale 8
+later:s6_misc | synproxy timestamp timestamp
+
+# --- synproxy: invalid forms
+fail | synproxy mss
+fail | synproxy wscale
+fail | synproxy wscale foo
+fail | synproxy mss foo
+fail | synproxy foo
+fail | synproxy mss 1460 foo
+fail | synproxy mss 1460 wscale
+fail | synproxy maxseg
+fail | synproxy wscale 7 foo
+fail | synproxy wscale 7 wscale
+fail | synproxy sack-perm foo
+
+# --- optstrip: `reset tcp option <tcp option kind>`
+later:s6_misc | reset tcp option echo
+later:s6_misc | reset tcp option eol
+later:s6_misc | reset tcp option fastopen
+later:s6_misc | reset tcp option md5sig
+later:s6_misc | reset tcp option mptcp
+later:s6_misc | reset tcp option maxseg
+later:s6_misc | reset tcp option mss
+later:s6_misc | reset tcp option nop
+later:s6_misc | reset tcp option noop
+later:s6_misc | reset tcp option sack
+later:s6_misc | reset tcp option sack0
+later:s6_misc | reset tcp option sack1
+later:s6_misc | reset tcp option sack2
+later:s6_misc | reset tcp option sack3
+later:s6_misc | reset tcp option sack-perm
+later:s6_misc | reset tcp option sack-permitted
+later:s6_misc | reset tcp option timestamp
+later:s6_misc | reset tcp option window
+later:s6_misc | reset tcp option 0
+later:s6_misc | reset tcp option 1
+later:s6_misc | reset tcp option 255
+later:s6_misc | reset tcp option 256
+later:s6_misc | reset tcp option mss length 1
+later:s6_misc | reset tcp option 1 length 1
+later:s6_misc | reset tcp option 1 accept
+later:s6_misc | reset tcp option 1 counter
+later:s6_misc | reset tcp option mss accept
+later:s6_misc | accept reset tcp option nop
+
+# --- optstrip: invalid forms
+fail | reset tcp option
+fail | reset tcp
+fail | reset
+fail | reset tcp option foo
+fail | reset tcp option sack left
+fail | reset tcp option maxseg size
+fail | reset tcp option timestamp tsval
+fail | reset udp option nop
+fail | reset tcp options nop
+fail | reset tcp option maxseg device eth0
+fail | reset tcp option 1 2
+
+# --- xt: `xt <unquoted string> <string>`
+later:s6_misc | xt foo bar
+later:s6_misc | xt foo "bar"
+later:s6_misc | xt foo bar*
+later:s6_misc | xt foo bar\*
+later:s6_misc | xt foo 1.2.3.4
+later:s6_misc | xt 1.2.3.4 bar
+later:s6_misc | xt 1.2.3.4 5.6.7.8
+later:s6_misc | xt 1.2.3.4 1:2
+later:s6_misc | xt foo 1h
+later:s6_misc | xt 1h foo
+later:s6_misc | xt 8021q bar
+later:s6_misc | xt foo to
+later:s6_misc | xt to foo
+later:s6_misc | xt [::1] bar
+later:s6_misc | xt foo/bar baz
+later:s6_misc | xt foo 1:2
+later:s6_misc | xt 1:2 foo
+later:s6_misc | xt foo-bar baz-qux
+later:s6_misc | xt foo ..
+later:s6_misc | xt foo in
+later:s6_misc | xt foo out
+later:s6_misc | xt foo persistent
+later:s6_misc | xt foo num
+later:s6_misc | accept xt foo bar
+later:s6_misc | xt foo bar accept
+
+# --- xt: invalid forms
+fail | xt foo
+fail | xt foo *
+fail | xt "foo" bar
+fail | xt foo .
+fail | xt . foo
+fail | xt foo $bar
+fail | xt $foo bar
+fail | xt foo *bar
+fail | xt foo random
+fail | xt foo counter
+fail | xt foo accept
+fail | xt foo drop
+fail | xt foo meta
+fail | xt foo mark
+fail | xt foo iif
+fail | xt foo tcp
+fail | xt foo ip
+fail | xt foo ip6
+fail | xt foo queue
+fail @1.1 | xt foo bar baz
+fail @1.1 | xt foo "bar" baz
+
+# --- interactions with earlier statements
+later:s6_misc | queue num 1 accept
+later:s6_misc | accept queue num 1
+later:s6_misc | counter queue num 1
+later:s6_misc | queue num 1 counter
+later:s6_misc | masquerade queue num 1
+later:s6_misc | queue num 1 masquerade
+later:s6_misc | fwd to eth0 masquerade
+later:s6_misc | tproxy to 1.2.3.4 dup to 1.2.3.4
+later:s6_misc | ip saddr 1.2.3.4 queue num 1
+later:s6_misc | ip saddr 1.2.3.4 dup to 1.2.3.4 device eth0

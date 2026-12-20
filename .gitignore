@@ -1,5 +1,8 @@
 # created by virtualenv automatically
 bin/
 lib/
+
 .pytest_cache
 __pycache__
+
+*.swp

@@ -1,0 +1,146 @@
+# expr and *_expr nonterminals from doc/parser_bison.y, sorted by depth of reach
+#
+# Sorted by depth (descending), then reach (descending), then name.
+#
+# depth       longest acyclic chain of nonterminal dependencies below the rule
+#             (terminal-only rule = 0; recursive cycles are condensed to one node)
+# reach       number of other nonterminals reachable from the rule
+# from_input  shortest path in nonterminal steps from input; - = unreachable
+# from_stmt   shortest path in nonterminal steps from stmt; - = unreachable
+#
+# 118 rules (expr + 117 names ending in _expr)
+#
+# depth  reach  from_input  from_stmt  rule
+   17    245           9          2  stmt_expr
+   17    233           5          -  typeof_data_expr
+   16    239          10          3  map_stmt_expr
+   16    238          10          3  multiton_stmt_expr
+   16    235           5          -  typeof_key_expr
+   16    232           6          -  typeof_verdict_expr
+   15    236          11          4  concat_stmt_expr
+   15    236          11          4  prefix_stmt_expr
+   15    236          11          4  range_stmt_expr
+   15    233           9          2  meter_key_expr
+   15    231           5          -  typeof_expr
+   14    235          15          8  and_stmt_expr
+   14    235          12          5  basic_stmt_expr
+   14    235          14          7  exclusive_or_stmt_expr
+   14    235          13          6  inclusive_or_stmt_expr
+   14    235          12          5  primary_stmt_expr
+   14    235          16          9  shift_stmt_expr
+   14    232           9          2  queue_stmt_expr
+   14    232           9          2  relational_expr
+   14    230           6          -  primary_typeof_expr
+   13    229           8          7  and_expr
+   13    229           5          4  basic_expr
+   13    229           8          3  concat_expr
+   13    229           7          6  exclusive_or_expr
+   13    229           7          3  expr
+   13    229           6          3  hash_expr
+   13    229           6          5  inclusive_or_expr
+   13    229           8          3  map_expr
+   13    229           4          9  primary_expr
+   13    229           5         10  selector_expr
+   13    229           9          8  shift_expr
+   13     89           3          -  initializer_expr
+   13     86          10          3  verdict_map_expr
+   12     87           4          3  rhs_expr
+   12     85           4          -  set_block_expr
+   12     82          11          4  verdict_map_list_expr
+   11     84           5          4  set_expr
+   11     84           6          5  set_list_expr
+   11     84           7          6  set_list_member_expr
+   11     81          12          5  verdict_map_list_member_expr
+   10     77           8          6  set_elem_expr
+    8     38          10          8  set_elem_key_expr
+    7     83           6          2  payload_expr
+    7     39           8          7  set_rhs_expr
+    7     37          11          9  set_lhs_expr
+    6     74           7          3  geneve_hdr_expr
+    6     74           7          3  gretap_hdr_expr
+    6     74           7          3  vxlan_hdr_expr
+    6     36           5          4  concat_rhs_expr
+    5     72           8          4  inner_expr
+    5     64           7          3  gre_hdr_expr
+    5     35           6          5  multiton_rhs_expr
+    4     61           8          4  inner_inet_expr
+    4     33           4          3  list_rhs_expr
+    4     33           7          6  prefix_rhs_expr
+    4     33           7          6  range_rhs_expr
+    4     15          10          3  list_stmt_expr
+    4      6           5          -  flowtable_expr
+    3     32           8          6  and_rhs_expr
+    3     32           5          3  basic_rhs_expr
+    3     32           7          5  exclusive_or_rhs_expr
+    3     32           6          4  inclusive_or_rhs_expr
+    3     32          10          8  primary_rhs_expr
+    3     32           9          7  shift_rhs_expr
+    3     22           6         11  exthdr_expr
+    3     14          11          4  symbol_stmt_expr
+    3     11           9          5  inner_eth_expr
+    3     11           7          3  tcp_hdr_expr
+    3     10           7          3  sctp_hdr_expr
+    3      6           6          6  meta_expr
+    3      5           6          -  flowtable_list_expr
+    3      3           9          2  verdict_expr
+    2      9           6          6  ct_expr
+    2      8           6         11  xfrm_expr
+    2      6           6         11  exthdr_exists_expr
+    2      6           6          6  rt_expr
+    2      5           6          6  fib_expr
+    2      5           7          3  ip_hdr_expr
+    2      4           7          3  arp_hdr_expr
+    2      4           7          3  payload_raw_expr
+    2      4           9          2  set_ref_expr
+    2      3           7          3  dccp_hdr_expr
+    2      3           7          3  eth_hdr_expr
+    2      3           7          3  icmp6_hdr_expr
+    2      3           7          3  icmp_hdr_expr
+    2      3           7          3  igmp_hdr_expr
+    2      3           7         12  mh_hdr_expr
+    2      3           6          -  policy_expr
+    2      3          10          3  queue_expr
+    2      3           7         12  rt_hdr_expr
+    2      3           5          5  symbol_expr
+    2      3           7          3  vlan_hdr_expr
+    2      2          10          3  chain_expr
+    2      2           5          -  data_type_expr
+    1      9          11          5  keyword_expr
+    1      3           6          3  numgen_expr
+    1      2           7          3  auth_hdr_expr
+    1      2           7          3  comp_hdr_expr
+    1      2           7         12  dst_hdr_expr
+    1      2           7          3  esp_hdr_expr
+    1      2           7         12  frag_hdr_expr
+    1      2           7         12  hbh_hdr_expr
+    1      2           7          3  ip6_hdr_expr
+    1      2           6          6  osf_expr
+    1      2           7         12  rt0_hdr_expr
+    1      2           7         12  rt2_hdr_expr
+    1      2           7         12  rt4_hdr_expr
+    1      2           5          3  set_ref_symbol_expr
+    1      2           6          6  socket_expr
+    1      2           7          3  th_hdr_expr
+    1      2           7          3  udp_hdr_expr
+    1      2           7          3  udplite_hdr_expr
+    1      1          11          6  boolean_expr
+    1      1           6          -  data_type_atom_expr
+    1      1          10          3  reject_with_expr
+    1      1           6          6  tunnel_expr
+    1      1           5          3  variable_expr
+    0      0           5          3  integer_expr
+
+# Related expression nonterminals that do not match *_expr (same metrics):
+#
+# 9 rules
+#
+# depth  reach  from_input  from_stmt  rule
+   15    233           9          2  set_elem_expr_stmt
+   14    230          10          3  meter_key_expr_alloc
+   14    230          10          3  set_elem_expr_stmt_alloc
+   12     88          11          4  map_stmt_expr_set
+    9     72           9          7  set_elem_expr_alloc
+    3      5           9          7  set_elem_expr_options
+    3      4           9          2  queue_stmt_expr_simple
+    2      4          10          8  set_elem_expr_option
+    2      3           7          -  flowtable_expr_member
